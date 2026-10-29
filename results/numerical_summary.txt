@@ -1,0 +1,33 @@
+PHYS 451 optical feedback: simulation only
+MATLAB 26.1.0.3346908 (R2026a) Update 5; seed 451
+
+First period-doubling threshold (b=0): 1.319156504891
+Scalar trajectories: 3000 transients, 4096 samples at default settings.
+gain	Lyapunov/iteration	period (0 unresolved)
+0.5000	-1.525255648	1
+1.0000	-0.395100958	1
+1.4000	-0.199918116	2
+1.9000	-0.378812290	4
+2.0000	+0.155936810	0
+2.5000	+0.493771082	0
+2.6000	-0.111257227	4
+
+EDMD: independent validation trajectories, true lifted propagation.
+gain	rank	condition	RMSE h1	RMSE h10	RMSE last	last horizon
+0.50	13	151.18	7.6298e-09	1.2759e-11	1.2767e-11	60
+1.40	13	96.148	4.5635e-09	0.0033796	0.097358	60
+1.90	13	87.228	4.5003e-09	0.20079	0.15043	60
+2.00	13	57.367	2.0794e-09	0.35104	0.31892	60
+
+Fourier ROI visibility: 0.304969581
+Maximum relative FFT power error: 4.2787e-15
+Maximum calibrated optical-map error: 2.1649e-15
+Full FFT feedback one-step residual: 2.6645e-15
+Full FFT ideal LE: 0.1496708
+Full FFT read-noise conditional LE: 0.1428041
+Observed normalized read-noise std: 0.0102570
+
+Finite-grid periodic windows and coexistence flags require targeted verification.
+Noisy conditional LE is not evidence of deterministic chaos.
+Chaotic finite-dictionary eigenvalues are not asserted to be isolated Koopman eigenvalues.
+Illustrative optical geometry; no device calibration or laboratory data used.

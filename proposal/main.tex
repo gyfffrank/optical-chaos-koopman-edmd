@@ -1,0 +1,54 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5\baselineskip}
+\pagestyle{empty}
+\hypersetup{pdftitle={Nonlinear Optical Feedback and Koopman Analysis},
+  pdfauthor={Oscar Jaroker, Yufeng Gu}}
+
+\begin{document}
+\begin{center}
+\setlength{\parskip}{0pt}
+{\small PHYS 451: Computational Mechanics \quad Final Project Proposal}\par
+\vspace{3pt}
+{\Large\bfseries Nonlinear Optical Feedback and Koopman Analysis}\par
+\vspace{3pt}
+Oscar Jaroker, Yufeng GU\\[2pt]
+October 29, 2026
+\end{center}
+\vspace{2pt}
+
+We propose to investigate how nonlinear optical feedback produces periodic or chaotic dynamics and whether a data-driven Koopman approximation can represent the changing behavior. Motivated by optical coupled-map systems~\cite{hagerstrom}, we will model a coherent laser illuminating two regions of a phase-only spatial light modulator, followed by a Fourier lens and a camera. For relative phase $\theta_n$, the signal integrated over a finite camera region will be modeled as $S_n=A+B\cos(\theta_n+\delta)$, where $A$, $B>0$, and $\delta$ are calibration parameters. Defining $q_n=\theta_n+\delta$ and $x_n=(S_n-A)/B$, the computer-applied feedback law gives
+\[
+q_{n+1}=(b+g x_n)\bmod 2\pi,
+\qquad x_{n+1}=\cos(b+g x_n).
+\]
+Here $x_n\in[-1,1]$ is the ideal normalized contrast, $g$ is the feedback gain, and $b$ is the phase bias; $n$ counts feedback cycles. The nonlinearity arises from interference and programmed feedback.
+
+We will implement the system in MATLAB, sweep $g$ and $b$, discard transients, and compare multiple initial conditions. Bifurcation diagrams, return maps, orbit-period tests, and the largest Lyapunov exponent, estimated from averages of $\log|{-g\sin(b+g x_n)}|$, will characterize the dynamics. A complementary Fourier-optics simulation will propagate a Gaussian optical field through a two-region phase mask using a shifted, normalized two-dimensional fast Fourier transform. We will fit the finite-region intensity response to calibrate the feedback and investigate measurement noise and limited interference contrast. Numerical checks will include fixed-point stability, Fourier power conservation, and recovery of synthetic calibration parameters. The required scope will be computational; physical hardware integration will remain a later extension.
+
+The Koopman operator represents nonlinear dynamics by evolving observables, which are functions of the state. For $x_{n+1}=f(x_n)$, it acts as $(\mathcal{U}\phi)(x)=\phi(f(x))$. This action is linear in $\phi$, although the observable space is generally infinite-dimensional, allowing nonlinear dynamics to be studied through spectral analysis. We will use extended dynamic mode decomposition (EDMD)~\cite{williams} to approximate this operator in a finite dictionary of polynomial and Chebyshev observables. With samples as rows, singular-value decomposition and optional regularization will fit the observable snapshot matrices through $\Psi_Y\approx\Psi_XK$. Forecasts will propagate the observable vector using powers of $K$ and reconstruct the contrast. Separate training and validation trajectories will support comparisons with linear DMD and tests of prediction horizon, dictionary size, and conditioning. We hypothesize that gain variation will reveal fixed points, period-doubling sequences, chaos, and periodic windows, and that EDMD will capture periodic structure more reliably than long-horizon chaotic trajectories. Periodic-orbit spectra will be compared with roots of unity; chaotic spectra will be treated as finite-dimensional approximations.
+
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}
+\bibitem{hagerstrom}
+A.~M. Hagerstrom, T.~E. Murphy, R. Roy, P. H\"ovel, I. Omelchenko, and E. Sch\"oll,
+``Experimental observation of chimeras in coupled-map lattices,''
+\textit{Nature Physics} \textbf{8}, 658--661 (2012).
+\href{https://doi.org/10.1038/nphys2372}{doi:10.1038/nphys2372}.
+\bibitem{williams}
+M.~O. Williams, I.~G. Kevrekidis, and C.~W. Rowley,
+``A Data-Driven Approximation of the Koopman Operator: Extending Dynamic Mode Decomposition,''
+\textit{Journal of Nonlinear Science} \textbf{25}, 1307--1346 (2015).
+\href{https://doi.org/10.1007/s00332-015-9258-5}{doi:10.1007/s00332-015-9258-5}.
+\end{thebibliography}
+\endgroup
+\end{document}

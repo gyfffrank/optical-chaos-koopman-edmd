@@ -1,0 +1,18 @@
+# Local scratch files and editor recovery files
+/tmp/
+*.asv
+*.m~
+
+# Instructor-provided assignment handout; retained locally
+/phys451f26.fp.pdf
+
+# Local credentials and machine-specific configuration
+.env
+.env.*
+!.env.example
+
+# LaTeX build products (final proposal PDFs are intentionally tracked)
+*.aux
+*.log
+*.out
+*.synctex.gz

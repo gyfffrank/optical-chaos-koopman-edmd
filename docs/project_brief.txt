@@ -1,0 +1,517 @@
+# Project: Experimental Optical Chaos and Koopman EDMD Using a Hamamatsu SLM and Thorlabs Camera
+
+Act as an expert in computational nonlinear dynamics, Fourier optics, MATLAB, and Koopman operator theory.
+
+Build a complete, reproducible MATLAB project to investigate nonlinear optical feedback using a phase-only spatial light modulator (SLM), Fourier lens, and camera.
+
+**Implement the simulation and analysis software, execute working examples when MATLAB is available, and create hardware integration interfaces that can later connect to our existing MATLAB camera-acquisition code.**
+
+Do not fabricate hardware connections or experimental results.
+
+## 1. Experimental setup
+
+Our optical laboratory has:
+
+- A 632 nm coherent laser.
+- A beam expander producing an approximately collimated beam.
+- Horizontally polarized incident light.
+- A Hamamatsu visible-wavelength phase-only SLM.
+- A Fourier-transform lens.
+- A Thorlabs camera located near the lens's Fourier plane.
+- Existing MATLAB code capable of acquiring camera images.
+
+The exact SLM and camera models have not yet been specified.
+
+Do not assume a particular device SDK, SLM pixel resolution, phase LUT, or camera API.
+
+The simulation must run without hardware, but the architecture should permit later integration with our existing code.
+
+Use MATLAB as the primary language. Prefer core MATLAB functionality and avoid unnecessary toolboxes.
+
+## 2. Main research objective
+
+Investigate whether a programmable SLM–camera feedback loop can exhibit:
+
+1. Stable fixed points.
+2. Period-doubling bifurcations.
+3. Periodic orbits.
+4. Deterministic chaos.
+5. Periodic windows embedded in chaotic parameter regimes.
+
+Use Extended Dynamic Mode Decomposition (EDMD) to estimate a finite-dimensional Koopman operator from simulated or measured camera data.
+
+Compare Koopman spectra, predictions, and reconstructed observables across dynamical regimes.
+
+The central scientific question is:
+
+"Can EDMD recover the changing dynamical structure of an experimentally implemented nonlinear optical feedback map as the feedback gain passes through period-doubling bifurcations into chaos?"
+
+## 3. Primary dynamical model
+
+The first experiment uses two illuminated SLM regions.
+
+Region 1 has reference phase zero.
+
+Region 2 has a programmable relative phase theta_n.
+
+At the camera Fourier plane, select an ROI where the two regions interfere.
+
+The integrated camera signal is approximated by
+
+S_n = A + B*cos(theta_n + delta),
+
+where A, B, and delta are experimentally calibrated.
+
+Define
+
+q_n = theta_n + delta
+
+and normalized measurement
+
+x_n = (S_n-A)/B.
+
+Under ideal calibration,
+
+x_n = cos(q_n).
+
+The computer implements
+
+q_(n+1) = mod(b + g*x_n, 2*pi).
+
+The phase actually commanded to the second SLM region is
+
+theta_(n+1) = mod(q_(n+1)-delta, 2*pi).
+
+Thus the ideal closed-loop dynamics are
+
+x_(n+1) = cos(b + g*x_n).
+
+Here:
+
+- x is dimensionless camera intensity contrast in [-1,1].
+- g is feedback gain in radians.
+- b is phase bias in radians.
+- n counts complete SLM–camera feedback iterations.
+
+This is a nonlinear optoelectronic map, not an intrinsic Kerr-optical nonlinearity.
+
+Implement the ideal scalar map exactly.
+
+## 4. Scalar dynamics and bifurcation analysis
+
+Implement:
+
+- Scalar map iteration.
+- Configurable x0, g, b, transient length, and number of saved samples.
+- High-resolution bifurcation diagrams versus g.
+- Bifurcation diagrams versus b.
+- Fixed-point and periodic-orbit diagnostics.
+- Cobweb diagrams.
+- Return maps x_(n+1) versus x_n.
+- Sensitivity to nearby initial conditions.
+- Largest Lyapunov exponent.
+- Detection of possible periodic windows.
+
+For the scalar map
+
+f(x) = cos(b+g*x),
+
+use the analytical derivative
+
+f'(x) = -g*sin(b+g*x).
+
+Estimate the largest Lyapunov exponent using the mean of log(abs(f'(x_n))) over post-transient samples, with numerically safe handling of near-zero derivatives.
+
+Check the analytical prediction for b=0:
+
+The first period-doubling bifurcation of the positive fixed-point branch occurs near
+
+g_critical = 1.3191565.
+
+Compute this critical value independently using a numerical root solver and verify the result.
+
+Suggested representative gains:
+
+g = 0.5: stable fixed point
+g = 1.0: stable fixed point
+g = 1.4: period-two regime
+g = 1.9: period-four regime
+g = 2.0: chaotic regime
+g = 2.5: chaotic regime
+g = 2.6: periodic window
+
+These are approximate reference regimes of the ideal b=0 map. Verify numerically rather than hardcoding classifications.
+
+Create a bifurcation plot covering g from 0 to 4.
+
+Create a corresponding Lyapunov-exponent plot.
+
+Use multiple initial conditions where multistability may occur.
+
+## 5. Extended Dynamic Mode Decomposition
+
+Implement EDMD from scratch using numerical linear algebra.
+
+For training snapshots
+
+X = [x0, ..., x_(M-1)]
+
+Y = [x1, ..., x_M],
+
+create observable dictionaries.
+
+Required dictionaries:
+
+A. Constant plus polynomial observables:
+
+[1, x, x^2, ..., x^d]
+
+B. Chebyshev polynomial observables:
+
+[T0(x), T1(x), ..., Td(x)]
+
+C. Optional trigonometric observables for commanded phase q:
+
+[1, cos(q), sin(q), cos(2q), sin(2q), ...]
+
+Use a documented matrix convention. For example, with samples as rows,
+
+PsiY approximately equals PsiX*K.
+
+Estimate K using least squares with an optional ridge regularization parameter.
+
+Provide:
+
+- Eigenvalues and eigenvectors of K.
+- Approximate Koopman eigenfunctions.
+- Koopman eigenvalue plots in the complex plane, including the unit circle.
+- Eigenfunction plots as a function of x.
+- Prediction error versus time horizon.
+- Comparison of direct nonlinear-map iteration and EDMD prediction.
+- Sensitivity to dictionary degree.
+- Sensitivity to training sample size and regularization.
+- Comparison against a linear DMD baseline.
+
+Use separate training and validation trajectories or contiguous held-out temporal intervals.
+
+Prevent train/test leakage.
+
+For multistep prediction, propagate the lifted observable vector linearly using K and reconstruct x. Distinguish this from repeatedly relifting the current estimated state.
+
+Do not automatically interpret finite-dimensional EDMD eigenvalues as true isolated Koopman eigenvalues in a chaotic regime.
+
+For periodic orbits, compare the learned spectrum with roots of unity.
+
+For stable fixed points, include transient samples so the decay dynamics are represented.
+
+Use well-conditioned numerical methods (QR, SVD, or appropriately regularized least squares) and report conditioning.
+
+## 6. Fourier-optics simulation
+
+Implement a second simulator representing the actual SLM and camera optics.
+
+Represent the SLM plane using a complex optical field:
+
+E_slm(x,y) = A(x,y)*exp(1i*phi(x,y)).
+
+Use a configurable Gaussian amplitude envelope A(x,y).
+
+Divide the illuminated SLM area into two phase regions.
+
+Use
+
+phi(x,y) = common_phase_mask(x,y) + theta*mask_region_2(x,y).
+
+The common phase mask may optionally contain a blazed grating to separate the controlled diffraction feature from uncontrolled zero-order light.
+
+Propagate to the Fourier plane using an appropriately shifted and normalized 2D FFT.
+
+Include the physical relationships between:
+
+- SLM pixel pitch.
+- Laser wavelength, default 632 nm.
+- Fourier lens focal length.
+- Sampling in the camera focal plane.
+
+If physical parameters are not specified, use clearly labeled illustrative defaults.
+
+Compute:
+
+I_cam = abs(FFT2(E_slm))^2
+
+with consistent FFT normalization.
+
+Define a configurable finite camera ROI, and integrate the intensity inside it.
+
+Do NOT use the integrated intensity of the entire Fourier plane as the feedback signal, because total power is conserved under ideal phase-only Fourier propagation.
+
+For each commanded phase theta, calculate ROI intensity and compare it with the expected sinusoidal response.
+
+Scan theta across [0,2*pi] and fit
+
+S(theta) = A + C*cos(theta) + D*sin(theta).
+
+Extract
+
+B = sqrt(C^2+D^2)
+
+delta = atan2(-D,C).
+
+Plot the fit, residuals, and fringe visibility.
+
+Compare the resulting Fourier-optics-derived feedback map with the ideal scalar cosine map.
+
+Investigate how the dynamics change with ROI size, beam imbalance, optical background, camera noise, and limited interference visibility.
+
+Make sure that FFT coordinates and sampling conventions are tested.
+
+## 7. Virtual experimental feedback loop
+
+Create a simulated SLM/camera interface.
+
+The virtual experiment must follow the same sequence as the actual laboratory:
+
+1. Prepare the SLM phase pattern.
+2. Display the pattern through an abstract SLM interface.
+3. Simulate the optical field and Fourier-plane intensity.
+4. Capture a virtual camera frame.
+5. Integrate the selected ROI.
+6. Normalize the signal using stored calibration parameters.
+7. Compute the next phase from the feedback rule.
+8. Repeat.
+
+Include optional models for:
+
+- 8-bit phase quantization.
+- Static wavefront error.
+- Camera noise and offset.
+- Camera saturation.
+- Finite fringe visibility.
+- Phase calibration errors.
+- SLM settling and stale camera frames.
+- Slowly drifting intensity.
+
+Keep all nonidealities configurable and disabled in baseline ideal runs.
+
+Compare Lyapunov estimates, observed bifurcations, and EDMD predictions for ideal and nonideal models.
+
+Distinguish state dynamics from measurement noise.
+
+## 8. Real-hardware integration
+
+Create an abstract interface with two clearly defined operations:
+
+displayPhasePattern(phaseMatrix)
+
+captureCameraFrame()
+
+Do not invent working vendor-specific SDK calls.
+
+Instead, provide adapter templates in which we can insert:
+
+- Our existing MATLAB camera-acquisition code.
+- The appropriate Hamamatsu phase-mask display function or method.
+
+Support calibration files containing:
+
+- SLM pixel dimensions.
+- Valid active region.
+- Phase-to-grayscale look-up table at the experimental wavelength.
+- Camera background and gain.
+- Camera ROI coordinates.
+- Measured A, B, and delta.
+- Settling time and acquisition parameters.
+
+Implement a CALIBRATION MODE:
+
+- Display a series of relative phases from 0 to 2*pi.
+- Capture multiple frames per phase.
+- Average or robustly summarize the ROI signal.
+- Fit the phase-to-intensity response.
+- Save calibration results.
+- Plot visibility and fit residuals.
+- Detect saturation and insufficient contrast.
+- Do not enable closed-loop operation if calibration fails.
+
+Implement a CLOSED-LOOP MODE:
+
+- Load the calibration.
+- Choose g, b, q0, and iteration count.
+- Display the corrected SLM phase.
+- Wait for the specified settling interval.
+- Discard stale frames if required by the acquisition setup.
+- Acquire the camera image.
+- Check frame freshness and saturation.
+- Measure normalized x_n.
+- Apply the feedback equation.
+- Log timestamps, commanded phase, raw ROI signal, normalized state, and camera diagnostics.
+- Save both numerical and selected raw-image data.
+
+Include the ability to stop safely and return the SLM to a user-configured static phase pattern.
+
+Ensure that live acquisition is disabled by default.
+
+## 9. Optional structured-light extension
+
+After the scalar system works, provide a separate exploratory model using multiple SLM phase regions.
+
+Let
+
+E(k) = sum_j alpha_j(k)*exp(1i*theta_j).
+
+Let each camera ROI measure
+
+S_r = integral over ROI_r of abs(E(k))^2.
+
+Implement a programmable multivariable feedback law:
+
+theta_j(n+1) = mod(b_j + g*sum_r W(j,r)*x_r(n), 2*pi).
+
+This allows investigation of spatial coupling, synchronization, mode competition, and potentially higher-dimensional chaos.
+
+Do not assume the camera-intensity vector alone is always a complete state for this multiregion system; retain commanded phases when necessary.
+
+Treat this as an optional extension, not a prerequisite for finishing the main project.
+
+## 10. MATLAB project structure
+
+Create a repository similar to:
+
+README.md
+
+config/default_config.m
+
+src/iterateCosineMap.m
+
+src/simulateCosineMap.m
+
+src/estimateLyapunov.m
+
+src/findBifurcation.m
+
+src/buildDictionary.m
+
+src/fitEDMD.m
+
+src/predictEDMD.m
+
+src/simulateFourierCamera.m
+
+src/generateTwoRegionMask.m
+
+src/calibrateInterference.m
+
+src/virtualCamera.m
+
+src/virtualSLM.m
+
+src/runFeedbackLoop.m
+
+hardware/displayPhasePattern.m
+
+hardware/captureCameraFrame.m
+
+scripts/run_demo.m
+
+scripts/run_bifurcation_study.m
+
+scripts/run_edmd_study.m
+
+scripts/run_fourier_simulation.m
+
+scripts/run_virtual_experiment.m
+
+scripts/run_calibration.m
+
+scripts/run_hardware_experiment.m
+
+tests/
+
+results/
+
+Adjust this structure if a better design is appropriate.
+
+Use well-documented functions and clear input/output interfaces.
+
+Do not require vendor hardware merely to execute the numerical examples.
+
+## 11. Required outputs
+
+Generate the following figures:
+
+1. Cosine map for several feedback gains.
+2. Cobweb diagrams showing fixed points, period-two motion, and chaotic trajectories.
+3. Bifurcation diagram versus gain.
+4. Largest Lyapunov exponent versus gain.
+5. Simulated SLM two-region phase mask.
+6. Fourier-plane intensity images at multiple relative phases.
+7. Camera ROI signal versus phase, with fitted sinusoid.
+8. Koopman eigenvalue plots for fixed, period-two, period-four, and chaotic regimes.
+9. EDMD reconstruction and prediction comparisons.
+10. Prediction error versus horizon and dictionary degree.
+11. Ideal versus noisy-feedback dynamics.
+
+Save numerical results in MAT files and export figures as PNG.
+
+Use readable font sizes and labeled axes.
+
+## 12. Verification and testing
+
+Add MATLAB tests covering:
+
+- Correct cosine-map iteration.
+- Correct analytical derivative.
+- Correct period-doubling threshold.
+- Positive Lyapunov exponent for a validated chaotic test case.
+- Consistent fixed-point convergence for g below 1.
+- Fourier transform power conservation.
+- Near-sinusoidal ROI response for the appropriate optical geometry.
+- Calibration fit recovery using synthetic data.
+- Correct phase-offset compensation.
+- Correct EDMD matrix dimensions.
+- Reasonable EDMD accuracy on a simple linear benchmark.
+- Correct handling of zero contrast and saturated measurements.
+- Reproducibility with fixed random seeds.
+
+Run all tests if MATLAB is installed.
+
+If execution is unavailable, state this clearly, inspect the code carefully, and provide exact commands for testing locally.
+
+## 13. Scope and priorities
+
+Prioritize the following order:
+
+1. Ideal scalar cosine-map simulation.
+2. Bifurcation and Lyapunov analysis.
+3. EDMD implementation and validation.
+4. Two-region Fourier-optics simulation.
+5. Virtual camera/SLM feedback.
+6. Calibration and actual hardware integration hooks.
+7. Optional multiple-region extension.
+
+Keep the code appropriate for a PHYS 451 computational mechanics final project.
+
+Do not overengineer the application or build a GUI unless a simple figure-based interface is helpful.
+
+## 14. Final deliverables
+
+Provide:
+
+- Complete MATLAB source code.
+- A README with exact instructions for reproducing every figure.
+- A working ideal-model demo.
+- A working virtual optical feedback demo.
+- EDMD analysis results and scripts.
+- A separate hardware-integration guide explaining exactly which existing MATLAB functions we need to connect.
+- Unit tests.
+- A summary of numerical findings and model limitations.
+
+Include the following references in the documentation:
+
+Williams, Kevrekidis, and Rowley (2015), A Data-Driven Approximation of the Koopman Operator: Extending Dynamic Mode Decomposition, Journal of Nonlinear Science, DOI 10.1007/s00332-015-9258-5.
+
+Hagerstrom et al. (2012), Experimental observation of chimeras in coupled-map lattices, Nature Physics, DOI 10.1038/nphys2372.
+
+Do not claim that the exact Fourier-optical cosine feedback experiment has already been demonstrated in our laboratory.
+
+Deliver working computational software first, with clearly isolated, testable components for subsequent physical experimentation.
