@@ -339,6 +339,100 @@ verifyEqual(testCase,result.calibration.metadata.settlingTime,0.05,'AbsTol',1e-1
 verifyTrue(testCase,result.calibration.passed);
 end
 
+function testTrajectoryPlans(testCase)
+sweep = labTrajectoryPlan('sweep',[1 1.5 2],40);
+verifyEqual(testCase,[sweep.g],[1 1.5 2]);
+verifyEqual(testCase,[numel(sweep(2).starts) sweep(2).repeats sweep(2).iterations],[1 1 40]);
+replicas = labTrajectoryPlan('replicas',2.5,20,30);
+verifyEqual(testCase,[numel(replicas.starts) replicas.repeats],[1 30]);
+replicas = labTrajectoryPlan('replicas',2.5,10,10,8);
+verifyEqual(testCase,cos(replicas.starts),linspace(-0.8,0.8,8),'AbsTol',1e-12);
+verifyEqual(testCase,replicas.repeats,10);
+seeds = labTrajectoryPlan('seeds',[1 2],40,24);
+verifyEqual(testCase,cos(seeds(2).starts),linspace(-0.97,0.97,24),'AbsTol',1e-12);
+verifyError(testCase,@() labTrajectoryPlan('dance',1,10),'OpticalChaos:TrajectoryPlan');
+end
+
+function testTrajectoriesSweepReplicasAndSeeds(testCase)
+cfg = testCase.TestData.cfg; cfg.hardware.enableLive = true;
+bench = testCase.TestData.bench;
+[backend,~] = mockBench(cfg,bench,struct());
+previewDir = fullfile(testCase.TestData.folder,'preview_traj');
+run_lab_preview(cfg,bench,struct('backend',backend,'runDir',previewDir,'cropHalf',6));
+roiFile = fullfile(previewDir,'roi.mat');
+
+% Sweep: three gains, a new scan after every second gain.
+[backend,spy] = mockBench(cfg,bench,struct());
+runDir = fullfile(testCase.TestData.folder,'traj_sweep');
+plan = labTrajectoryPlan('sweep',[1.2 1.6 2.4],12);
+result = run_lab_trajectories(cfg,bench,roiFile,plan,struct('backend',backend,'runDir',runDir,'rescanEvery',2));
+verifyEqual(testCase,result.completed,[12 12 12]);
+verifyEqual(testCase,result.scans,2);
+verifyEmpty(testCase,result.stopped);
+for name = {'measured_calibration.mat','measured_calibration_after.mat','trajectories_g1p200.mat', ...
+        'trajectories_g1p600.mat','trajectories_g2p400.mat','frames.csv','run_summary.mat'}
+    verifyTrue(testCase,isfile(fullfile(runDir,name{1})),name{1});
+end
+saved = load(fullfile(runDir,'trajectories_g2p400.mat'));
+data = saved.data;
+verifySize(testCase,data.x,[12 1]);
+verifyEqual(testCase,data.scanNumbers,2);
+verifyEqual(testCase,data.x(1),cos(1.2),'AbsTol',0.06);
+verifyEqual(testCase,data.x(2:end),cos(2.4*data.x(1:end-1)),'AbsTol',0.06);
+verifyEqual(testCase,mod(2.4*data.x(1:end-1),2*pi),data.q(2:end),'AbsTol',1e-12);
+state = spy();
+verifyEqual(testCase,[state.cameraCloses state.displayCloses],[1 1]);
+verifyTrue(testCase,all(state.gray(:)==0));
+
+% Replicas and seeds at one gain each; a time limit of zero forces a scan before every trajectory.
+[backend,~] = mockBench(cfg,bench,struct());
+runDir = fullfile(testCase.TestData.folder,'traj_replicas');
+plan = labTrajectoryPlan('replicas',2.5,6,2,2);
+result = run_lab_trajectories(cfg,bench,roiFile,plan,struct('backend',backend,'runDir',runDir,'rescanAfter_s',0));
+saved = load(fullfile(runDir,'trajectories_g2p500.mat')); data = saved.data;
+verifySize(testCase,data.x,[6 4]);
+verifyEqual(testCase,data.repeatIndex,[1 1 2 2]);
+verifyEqual(testCase,data.startIndex,[1 2 1 2]);
+verifyEqual(testCase,data.calibrationIndex,1:4);
+verifyEqual(testCase,numel(data.calibrations),4);
+verifyEqual(testCase,result.scans,5);
+verifyEqual(testCase,data.x(1,:),[-0.8 0.8 -0.8 0.8],'AbsTol',0.06);
+
+[backend,~] = mockBench(cfg,bench,struct());
+runDir = fullfile(testCase.TestData.folder,'traj_seeds');
+plan = labTrajectoryPlan('seeds',1.0,5,4);
+run_lab_trajectories(cfg,bench,roiFile,plan,struct('backend',backend,'runDir',runDir));
+saved = load(fullfile(runDir,'trajectories_g1p000.mat')); data = saved.data;
+verifySize(testCase,data.x,[5 4]);
+verifyEqual(testCase,data.x(1,:),linspace(-0.97,0.97,4),'AbsTol',0.06);
+verifyEqual(testCase,data.startIndex,1:4);
+
+% A gain listed twice would overwrite its file.
+plan = labTrajectoryPlan('sweep',[2 2],5);
+verifyError(testCase,@() run_lab_trajectories(cfg,bench,roiFile,plan, ...
+    struct('backend',backend,'runDir',fullfile(testCase.TestData.folder,'traj_twice'))),'OpticalChaos:TrajectoryPlan');
+end
+
+function testTrajectoriesStopFile(testCase)
+cfg = testCase.TestData.cfg; cfg.hardware.enableLive = true;
+bench = testCase.TestData.bench;
+[backend,~] = mockBench(cfg,bench,struct());
+previewDir = fullfile(testCase.TestData.folder,'preview_traj_stop');
+run_lab_preview(cfg,bench,struct('backend',backend,'runDir',previewDir,'cropHalf',6));
+runDir = fullfile(testCase.TestData.folder,'traj_stop'); mkdir(runDir);
+fclose(fopen(fullfile(runDir,'STOP'),'w'));
+[backend,spy] = mockBench(cfg,bench,struct());
+result = run_lab_trajectories(cfg,bench,fullfile(previewDir,'roi.mat'),labTrajectoryPlan('sweep',[1.2 1.6],8), ...
+    struct('backend',backend,'runDir',runDir));
+verifyNotEmpty(testCase,result.stopped);
+verifyEqual(testCase,result.completed,[0 0]);
+verifyTrue(testCase,isfile(fullfile(runDir,'trajectories_g1p200.mat')));
+verifyFalse(testCase,isfile(fullfile(runDir,'trajectories_g1p600.mat')));
+state = spy();
+verifyEqual(testCase,[state.cameraCloses state.displayCloses],[1 1]);
+verifyTrue(testCase,all(state.gray(:)==0));
+end
+
 function testLab451RefusesBeforeTouchingHardware(testCase)
 cfg = setupProject();
 name = ['unit_test_' char(java.util.UUID.randomUUID().toString().substring(0,8))];
@@ -350,6 +444,10 @@ verifyError(testCase,@() lab451('preview','fast','x1'),'OpticalChaos:Lab451');
 verifyError(testCase,@() lab451('preview','300','bad name'),'OpticalChaos:Lab451');
 verifyError(testCase,@() lab451('settle','no_such_preview','x1'),'OpticalChaos:Lab451');
 verifyError(testCase,@() lab451('feedback',name,'no_such_settle','x1','1.4'),'OpticalChaos:Lab451');
+verifyError(testCase,@() lab451('sweep',name,'no_such_settle','x1','1','2.8','61'),'OpticalChaos:Lab451');
+verifyError(testCase,@() lab451('sweep',name,name,'x1','1','2.8','1.5'),'OpticalChaos:Lab451');
+verifyError(testCase,@() lab451('replicas',name,name,'x1','8','10','10'),'OpticalChaos:Lab451');
+verifyError(testCase,@() lab451('seeds',name,name,'x1','0','40','1.0'),'OpticalChaos:Lab451');
 verifyError(testCase,@() lab451('dance'),'OpticalChaos:Lab451');
 verifyFalse(testCase,isfolder(fullfile(cfg.root,'lab_runs','x1')));
 end

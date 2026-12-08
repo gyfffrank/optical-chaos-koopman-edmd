@@ -138,3 +138,62 @@ Not checked, because it needs the lab PC:
 - `labGuard` on Windows (lock check, display hold, mouse nudge). It follows `lab/labrun.m`, which works there.
 - The SLM window staying up and the camera staying open for a loop of 10 minutes or more in one `matlab -batch` process.
 - All timings.
+
+## Second run: replicas, seeds and a gain sweep
+
+The first run (7 December 2026, branch `lab-run-1`) gave seven long loops. Its analysis is in `docs/LAB_RUN_1_REPORT.md` on the analysis branch. Three things were left open, and this run measures them with many short trajectories (`scripts/run_lab_trajectories.m`).
+
+| Step | What it measures | Size |
+|---|---|---|
+| `replicas` | The same start is run 10 times, for 8 starts, at g = 0.5, 1.4 and 2.5. The spread between repeats of one start shows how fast nearby states part. A simulation with the measured noise of 0.051 gives a spread of 0.05, 0.10, 0.17, 0.30, 0.44 over the first five steps at g = 2.5, and a plateau near 0.11 at g = 1.4. | 2400 loop steps |
+| `seeds` | 24 different starts, 40 steps each, at g = 1.0 and 2.0. Transients toward the fixed point give its multiplier directly (the first run left -0.58 against -0.674 open). The data have the layout `run_edmd_study` uses for the simulated map. | 1920 loop steps |
+| `sweep` | One trajectory of 120 steps at each of 61 gains from 1.00 to 2.80 in steps of 0.03, in two halves. This is the measured bifurcation diagram. | 7320 loop steps |
+
+A phase scan is repeated after every five gains and whenever 15 minutes have passed on one scan, also inside a gain. Every trajectory records the scan it used. One loop step took 0.89 s in the first run and one phase scan about 2 minutes, which gives the times below.
+
+### The lab request for the second run
+
+Paste as one message. The clone from the first run is reused. The two `git` blocks depend on how the lab PC's clone and remotes are set up; PHYS-410 control fills them in.
+
+```text
+LAB REQUEST phys451-trajectories-2
+repository: the optical-chaos-koopman-edmd clone already on the lab PC (not the PHYS-410 repository).
+           Get the new code:   git fetch origin && git checkout -B lab-run-2 origin/hardware-adapters
+           The folders of the first run stay on branch lab-run-1; do not delete or move them.
+           Do not pull or change the PHYS-410 checkout.
+setup:     as in the first run: PHYS410_ROOT set to the PHYS-410 root, same shell, run from the clone.
+bench:     as it ended on 7 December (ND filter in, exposure 200 us). Laser on for 30 minutes before step 3.
+pre-flight: tasklist | grep -iE "thorcam|matlab|logonui"   (ThorCam closed, no other MATLAB, PC unlocked)
+run, in order, each as   matlab -batch "<command>"   ; steps 3 to 10 in the background:
+  1. lab451 tests                                      no hardware; expect "LAB451 tests ok: 60 passed"
+  2. lab451 check                                      no hardware; expect "LAB451 check ok"
+  3. lab451 preview 200 p1                             4 frames; gate and ROI
+  4. lab451 settle p1 s1                               SLM settling time, about 3 min
+  5. lab451 replicas p1 s1 rA 8 10 10 0.5 1.4 2.5      240 trajectories of 10 steps, about 45 min
+  6. lab451 seeds p1 s1 eA 24 40 1.0 2.0               48 trajectories of 40 steps, about 40 min
+  7. lab451 preview 200 p2                             ROI again
+  8. lab451 sweep p2 s1 wA 1.00 1.87 30 120            30 gains, 120 steps each, about 70 min
+  9. lab451 preview 200 p3                             ROI again
+ 10. lab451 sweep p3 s1 wB 1.90 2.80 31 120            31 gains, 120 steps each, about 70 min
+then:      git checkout results/test_results.mat
+           git add lab_runs && git diff --cached --stat && git commit -m "lab: phys451-trajectories-2"
+           Push branch lab-run-2 the way lab-run-1 was pushed (the private relay), NOT to the public origin.
+notes:
+  - Success of a step is its line "LAB451 <step> ok ..."; ignore the exit code and "EDT pdv open failed".
+  - If a preview ends "saturated in the ROI window" or "below the 1000 DN gate", stop and report. The
+    exposure of 200 us was found with the user at the bench; do not search for a new one alone.
+  - Stop and report, without retrying, if any step prints "LAB451 ... failed" or "stopped", or if a
+    "Calibration" or "Scan at" line prints passed=0. Steps already finished stay valid.
+  - If step 5 or 6 stops, steps 7 to 10 may still be run. If step 8 stops, step 10 may still be run.
+  - To abort a step cleanly, create an empty file named STOP in its run folder (for example lab_runs/wA).
+  - Never reuse a run name; lab451 refuses a folder that already holds files.
+send back: for each step its "LAB451" line; from the previews the "Exposure" and "ROI proposal" lines; from
+           step 4 the recommended time; from steps 5, 6, 8 and 10 the "Plan", "Calibration", every "Scan at",
+           every "g=" and the "Last scan" line; the commit and branch, or the folder.
+```
+
+### What was checked for the second run
+
+- 60 unit tests pass on MATLAB R2026b, three of them new: the plans, a sweep, replicas and seeds on the mock bench (files written, phase scan repeated on the gain count and on the time limit, safe pattern restored), and the STOP file.
+- The new code uses no function newer than the first run's code; it was not run on R2024a or on the real devices.
+- The times are estimates from the first run's 0.89 s per loop step.
