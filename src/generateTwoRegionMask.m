@@ -11,7 +11,14 @@ ny = optics.gridSize(1); nx = optics.gridSize(2);
 iy = -floor(ny/2):ceil(ny/2)-1;
 ix = -floor(nx/2):ceil(nx/2)-1;
 [xx,yy] = meshgrid(ix*optics.pixelPitch(2),iy*optics.pixelPitch(1));
-mask2 = xx >= 0;
+% Optional optics.regionSplitOffset moves the boundary by that many SLM
+% columns (positive = towards +x), for a beam not centred on the panel.
+splitOffset = 0;
+if isfield(optics,'regionSplitOffset') && ~isempty(optics.regionSplitOffset)
+    validateattributes(optics.regionSplitOffset,{'numeric'},{'scalar','real','finite'});
+    splitOffset = optics.regionSplitOffset;
+end
+mask2 = xx >= splitOffset*optics.pixelPitch(2);
 amplitude = exp(-(xx.^2+yy.^2)/optics.beamWaist^2);
 amplitude(mask2) = optics.region2Amplitude*amplitude(mask2);
 [gx,gy] = meshgrid(ix/nx,iy/ny);

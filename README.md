@@ -139,9 +139,9 @@ The study uses disjoint training and validation initial conditions, keeps transi
 
 ## Results, structure and next stage
 
-See [numerical findings](docs/NUMERICAL_FINDINGS.md) and the machine-written [numerical summary](results/numerical_summary.txt). The `src/` functions are individually testable; `scripts/` orchestrates reproducible studies; `tests/` contains 38 tests. The original brief is preserved in `docs/project_brief.txt`.
+See [numerical findings](docs/NUMERICAL_FINDINGS.md) and the machine-written [numerical summary](results/numerical_summary.txt). The `src/` functions are individually testable; `scripts/` orchestrates reproducible studies; `tests/` contains 57 tests (38 for the simulation, 19 for the lab adapters against a mock bench). The original brief is preserved in `docs/project_brief.txt`.
 
-Hardware integration remains a future stage. [The integration guide](docs/HARDWARE_INTEGRATION.md) describes the two callbacks and required calibration metadata. Live acquisition is disabled by default. The optional multiple-region extension is deferred until the two-region simulation has been reviewed.
+No live run has been made. [The integration guide](docs/HARDWARE_INTEGRATION.md) describes the two callbacks and required calibration metadata; adapters for the laboratory bench and the plan for a first run are in [the lab runbook](docs/LAB_RUNBOOK.md). Live acquisition is disabled by default. The optional multiple-region extension is deferred until the two-region simulation has been reviewed.
 
 ## References
 

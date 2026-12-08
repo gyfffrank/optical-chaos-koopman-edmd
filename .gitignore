@@ -16,3 +16,6 @@
 *.log
 *.out
 *.synctex.gz
+
+# Lab runs: full raw camera frames stay on the lab disk; everything else in a run folder is tracked
+/lab_runs/*/raw/

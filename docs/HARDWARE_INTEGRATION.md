@@ -1,5 +1,7 @@
 # Future hardware integration
 
+**Update, December 2026.** Adapters for the laboratory bench now exist: `hardware/openLabBench.m` and `hardware/createLabCallbacks.m` implement the two callbacks on top of the PHYS-410 repository's `+optics` and `+camera` functions, and `lab451` runs the live steps. They are tested against a mock bench only; no live run has been made. See [the lab runbook](LAB_RUNBOOK.md). The rest of this page describes the interface they implement.
+
 The current deliverable is a working simulation. No vendor SDK is assumed or called. Exact device models, pixel sizes, phase LUT and camera API must come from the actual setup. `cfg.hardware.enableLive=false` is the default.
 
 ## The two functions to connect
