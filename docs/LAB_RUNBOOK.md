@@ -141,7 +141,7 @@ Not checked, because it needs the lab PC:
 
 ## Second run: replicas, seeds and a gain sweep
 
-The first run (7 December 2026, branch `lab-run-1`) gave seven long loops. Its analysis is in `docs/LAB_RUN_1_REPORT.md` on the analysis branch. Three things were left open, and this run measures them with many short trajectories (`scripts/run_lab_trajectories.m`).
+The first run (7 December 2026, branch `lab-run-1`) gave seven long loops. Its analysis is in `docs/LAB_RUN_1_REPORT.md`. Three things were left open, and this run measures them with many short trajectories (`scripts/run_lab_trajectories.m`).
 
 | Step | What it measures | Size |
 |---|---|---|

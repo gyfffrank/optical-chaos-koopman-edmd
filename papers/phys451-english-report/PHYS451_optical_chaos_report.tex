@@ -1,0 +1,221 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,graphicx,booktabs,enumitem,xcolor,caption,float}
+\usepackage[colorlinks,linkcolor=blue!50!black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\title{Optical chaos in an SLM--camera feedback loop\\[4pt]
+\large What is on the SLM, what one step does, and what the bench run of 7 December 2026 shows}
+\author{PHYS 451 course project}
+\date{8 December 2026}
+\begin{document}
+\maketitle
+
+\section*{Summary}
+\begin{itemize}
+\item The SLM never shows a chaotic pattern. Every frame is the same grating on both halves of the panel, with one constant phase $\theta$ added to the right half. Only $\theta$ changes from step to step.
+\item One step: show $\theta$, photograph the focal spot, turn its brightness into a number $x$ between $-1$ and $1$, and set the next phase to $g\,x$. The optics turn a phase into its cosine, so the loop iterates $x_{n+1}=\cos(g\,x_n)$.
+\item The chaos is in the sequence $x_1,x_2,\dots$ (equivalently, in the sequence of $\theta$ values), one number per frame. It is chaos in time, with one degree of freedom. No single SLM frame or camera frame shows it.
+\item The bench run confirms the rule. At seven gains, 6993 measured pairs $(x_n,x_{n+1})$ lie on $\cos(g\,x)$ with an rms deviation of 0.05 to 0.06.
+\item Measurement noise of 0.051 per frame enters the loop at every step. It hides the period-4 orbit at $g=1.9$ and removes the periodic window of the ideal map at $g=2.6$.
+\item Not shown directly: exponential divergence of two nearby states. The noise is too large for that test.
+\end{itemize}
+
+\section{What is on the SLM}
+The spatial light modulator is a reflective liquid-crystal panel of $800\times600$ pixels with a 20~$\mu$m pitch. Each pixel adds a phase between 0 and $2\pi$ to the light it reflects. The panel is driven with an 8-bit image, and gray levels 0 to 196 cover 0 to $2\pi$ at 632~nm, so one gray level is 0.032~rad.
+
+The image shown at every step is the sum of two parts (Figure~\ref{fig:slm}).
+\begin{enumerate}
+\item \textbf{A blazed grating, the same at every step.} It is a linear phase ramp with about 168 periods across the width and 120 across the height, wrapped to $2\pi$. It sends the light into the first diffraction order, away from the unmodulated reflection. It plays no part in the dynamics.
+\item \textbf{A phase step $\theta$ between the two halves, the only thing that changes.} The panel is split by a vertical line through its centre. The left half is the reference and carries the grating alone. The right half carries the grating plus a constant $\theta$.
+\end{enumerate}
+Adding a constant to a wrapped ramp shifts its stripes. A frame therefore looks like one field of diagonal stripes, with the stripes of the right half displaced against those of the left. The displacement is $\theta$.
+
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{figures/slm_pattern.png}
+\caption{The SLM image as the project code builds it (\texttt{generateTwoRegionMask} with the lab grating). Left: layout of the panel. Right: the pixels in the black box for three values of $\theta$. The stripes right of the dashed line shift; those left of it do not.}
+\label{fig:slm}
+\end{figure}
+
+\section{From phase to brightness}
+The laser spot covers both halves. A lens brings the light of both halves to the same point in its focal plane, where the two parts interfere. A camera at the focus records the first-order spot. The signal $S$ is the sum of 26 red pixels in a small region of interest (ROI) at the centre of the spot:
+\begin{equation}
+S(\theta)=A+B\cos(\theta+\delta). \label{eq:fringe}
+\end{equation}
+$A$ is the mean level, $B$ the fringe amplitude, and $\delta$ a fixed phase offset between the two halves from the optics. A phase scan measures them: $\theta$ steps through 49 values from 0 to $2\pi$ with three frames each, and a least-squares fit gives $A$, $B$ and $\delta$ (Figure~\ref{fig:scan}). The normalised signal is
+\[
+x=\frac{S-A}{B}=\cos(\theta+\delta),\qquad -1\le x\le1 .
+\]
+For a fixed $\theta$ the brightness is fixed. The optical part is a static element that returns the cosine of the phase it is given.
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.72\textwidth]{figures/phase_scan.png}
+\caption{Measured phase scan (points) and fit (line). The visibility $B/A$ is 0.55.}
+\label{fig:scan}
+\end{figure}
+
+\section{One step of the loop}
+Each step does the following.
+\begin{enumerate}
+\item Compute the target phase from the last measurement: $q_n=b+g\,x_{n-1}$, taken modulo $2\pi$. The run used $b=0$.
+\item Subtract the offset: $\theta_n=q_n-\delta$. Write the grating plus $\theta_n$ on the right half to the SLM.
+\item Wait 0.05~s for the liquid crystal to settle. Trigger one camera frame.
+\item Sum the ROI to get $S_n$ and normalise: $x_n=(S_n-A)/B$. By Eq.~\eqref{eq:fringe} this is $\cos(q_n)$.
+\item Go to step 1.
+\end{enumerate}
+Together:
+\begin{equation}
+x_{n}=\cos(b+g\,x_{n-1}). \label{eq:map}
+\end{equation}
+One step takes about 0.9~s. A loop has 1000 steps. The first steps of the measured loop at $g=2.5$ ($\delta=0.257$):
+
+\begin{center}\small
+\begin{tabular}{cccccc}
+\toprule
+Step & Target $q$ (rad) & $\theta=q-\delta$ (rad) & Gray levels added & Measured $S$ (DN) & $x$\\
+\midrule
+1 & 1.447 & 1.190 & 37 & 26213 & $+0.101$\\
+2 & 0.252 & 6.277 & 196 & 36583 & $+0.943$\\
+3 & 2.358 & 2.100 & 66 & 15504 & $-0.769$\\
+4 & 4.360 & 4.102 & 128 & 20468 & $-0.366$\\
+5 & 5.368 & 5.110 & 159 & 31536 & $+0.533$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Step 2 as a check: $q=2.5\times0.101=0.252$ and $\cos(0.252)=0.968$. The measured value is 0.943. The difference is measurement noise.
+
+\section{Where the chaos is}
+\begin{itemize}
+\item \textbf{Not in the optics.} Light propagation here is linear and static.
+\item \textbf{In the closed loop.} The computer multiplies the measured brightness by $g$ and writes it back as a phase. The cosine folds the interval $[-1,1]$ onto itself, and the gain stretches it. Repeated stretching and folding is what produces chaos.
+\item \textbf{On the SLM} it appears as the gray-level offset of the right half jumping to a new value at every frame without repeating (37, 196, 66, 128, 159, \dots). At a fixed point the offset stays at one gray level. At period 2 it alternates between two.
+\item \textbf{On the camera} it appears as the focal spot changing brightness from frame to frame without repeating.
+\end{itemize}
+The state of the system is one number. Of the 480\,000 pixels, one degree of freedom moves. Time is discrete: it counts frames.
+
+\section{The map $x\to\cos(g\,x)$}
+\subsection{Fixed point, period doubling, chaos}
+A fixed point $x^*=\cos(g\,x^*)$ is stable when the slope $f'(x^*)=-g\sin(g\,x^*)$ has modulus below 1, because a small deviation is multiplied by the slope at each step. At $g=0.5$, $x^*=0.900$ and the slope is $-0.218$.
+
+The slope reaches $-1$ at $g_1=1.3192$. Beyond it the state alternates between two values (period 2). Period 4, 8, \dots\ follow at ever closer gains, and the cascade ends near $g\approx1.97$. Beyond that the orbit never repeats, except inside periodic windows such as the period-4 window that contains $g=2.6$ (Figures~\ref{fig:cobweb} and \ref{fig:bif}).
+
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{figures/cobweb.png}
+\caption{Cobweb plots from $x_0=0.2$. Black: $\cos(g\,x)$. Red: the first 12 steps. Blue: steps 300 to 400.}
+\label{fig:cobweb}
+\end{figure}
+\begin{figure}[H]
+\centering\includegraphics[width=0.9\textwidth]{figures/bifurcation.png}
+\caption{Ideal map. Top: long-time states against gain. Bottom: Lyapunov exponent; red marks $\lambda>0$.}
+\label{fig:bif}
+\end{figure}
+
+\subsection{Sensitivity to the initial value}
+The Lyapunov exponent is the average logarithmic stretching along the orbit,
+\[
+\lambda=\lim_{N\to\infty}\frac1N\sum_{n=1}^{N}\ln\bigl|f'(x_n)\bigr|,\qquad |\Delta x_n|\approx|\Delta x_0|\,e^{\lambda n}.
+\]
+A positive $\lambda$ is the quantitative mark of chaos. At $g=2.5$, $\lambda=0.50$: an error grows by a factor of about 1.6 per step, and two orbits that start $10^{-6}$ apart differ completely after about 25 steps (Figure~\ref{fig:sens}). The prediction horizon is $n_{\max}\approx\lambda^{-1}\ln(1/\varepsilon)$ for an initial error $\varepsilon$. A thousand times better precision buys about 14 more steps.
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.93\textwidth]{figures/sensitivity.png}
+\caption{Two orbits of the ideal map with initial values $10^{-6}$ apart. Top: the orbits. Bottom: their difference.}
+\label{fig:sens}
+\end{figure}
+
+\subsection{Telling chaos from noise}
+A chaotic series and a random one look alike as time series. In a return map, which plots $x_{n+1}$ against $x_n$, they differ. A deterministic rule puts every point on one curve, the rule itself. Random data fill the plane. The return map is the main test applied to the measurement.
+
+\section{The bench run of 7 December 2026}
+Seven loops of 1000 steps: $g=0.5$, 1.0, 1.4, 1.9 in run \texttt{fA}, and 2.0, 2.5, 2.6 in run \texttt{fB}. Exposure 200~$\mu$s, $b=0$, a new phase scan before every gain and one after each run. 8323 frames were logged. None was flagged stale or saturated.
+
+\subsection{The rule is confirmed}
+\begin{figure}[H]
+\centering\includegraphics[width=\textwidth]{figures/lab_return_maps.png}
+\caption{Measured return maps. Black: $\cos(g\,x)$ with no fitted parameter. Red dashed: map fitted to the points. Last panel: all residuals.}
+\label{fig:labmap}
+\end{figure}
+The points lie on the cosine at every gain (Figure~\ref{fig:labmap}). The rms deviation is 0.049 to 0.062. The width of the cloud is the noise; its shape is the rule.
+
+\subsection{Regimes}
+\begin{center}\small
+\begin{tabular}{cllcc}
+\toprule
+$g$ & Ideal map & Measured & $\lambda$ ideal & $\lambda$ along measured orbit\\
+\midrule
+0.5 & fixed point 0.900 & rests near 0.867 & $-1.53$ & $-1.56$\\
+1.0 & fixed point 0.739 & rests near 0.726 & $-0.40$ & $-0.41$\\
+1.4 & period 2 & period 2, three phase slips & $-0.20$ & $-0.23$\\
+1.9 & period 4 & two bands; period 4 only in the correlation & $-0.38$ & $-0.12$\\
+2.0 & chaos, two bands & two bands & $+0.15$ & $+0.17$\\
+2.5 & chaos & fills $-0.9$ to $1.05$ & $+0.50$ & $+0.46$\\
+2.6 & period-4 window & fills the interval, like 2.5 & $-0.11$ & $+0.54$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last column averages $\ln|g\sin(g\,x_n)|$ over the measured $x_n$. It uses the slope of the ideal map and is a reference value, not an estimate for the noisy system.
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.93\textwidth]{figures/lab_bifurcation.png}
+\caption{Measured states (blue) on the bifurcation diagram. Grey: ideal map. Orange: ideal map with noise of 0.051 added at each step.}
+\label{fig:labbif}
+\end{figure}
+
+\subsection{Noise}
+One frame carries Gaussian noise of 0.051 in $x$. The loop feeds the measured value back, so the noise enters the dynamics at every step. The bench is a noisy map, not a clean orbit observed with noise. Three effects follow, and a simulation of the ideal map with the same noise reproduces all three (Figure~\ref{fig:labbif}).
+\begin{itemize}
+\item The four branches at $g=1.9$ merge into two bands. The period-4 component survives as a correlation: $+0.94$ at lag 4 against $+0.91$ at lag 2.
+\item The periodic window at $g=2.6$ is gone. Its orbit is weakly stable, and the noise keeps the state off it.
+\item The period-2 orbit at $g=1.4$ changed phase three times in 900 steps. The noisy model gives 3.8 on average.
+\end{itemize}
+The pattern shown one step earlier leaves no trace in the next frame (fitted pull $0.000\pm0.002$), so the settling time is enough.
+
+\subsection{Drift}
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/lab_drift.png}
+\caption{Top: $A$, $B$ and $\delta$ of the nine phase scans. Bottom: mean residual of each loop against the drift implied by the scans before and after it.}
+\label{fig:drift}
+\end{figure}
+In run \texttt{fA}, $A$ fell 6.8\,\% and $B$ fell 5.8\,\% in 67 minutes at constant visibility, and $\delta$ moved between 0.07 and 0.18~rad. Run \texttt{fB} was stable ($A$ $-1.7$\,\%, $B$ $-0.4$\,\%). The step between the runs is a new ROI, not drift. Drift biased $x$ by $-0.015$ to $-0.036$ in \texttt{fA}. The scans before and after each loop predict its mean residual to within 0.012 (Figure~\ref{fig:drift}).
+
+\subsection{Koopman EDMD on the measured series}
+EDMD replaces the nonlinear rule for $x$ by a matrix that advances a set of functions of $x$ (here Chebyshev polynomials up to degree 12) by one step. The matrix was fitted to the first 699 pairs of each loop and tested on the last 300 steps.
+\begin{itemize}
+\item One-step error: 0.048 to 0.062, the noise floor, equal to or better than the ideal map.
+\item At ten steps in the chaotic loops the error equals the spread of the data, 0.63. Iterating the ideal map gives 0.87 to 0.91.
+\item Eigenvalues: $-0.21$ at $g=0.5$ against the fixed-point slope $-0.218$; $-0.998$ at $g=1.4$ against $-1$ for period 2. At $g=1.9$ the pair that marks period 4 has modulus 0.75 instead of 1, and at $g=2.6$ no eigenvalue is near a fourth root of unity. The noise destroys the phase memory of the cycle, and the modulus measures how fast.
+\end{itemize}
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/lab_edmd_spectra.png}
+\caption{EDMD eigenvalues. Blue circles and orange triangles: measured data, degree 12 and 4. Grey crosses: ideal-map data. Squares: expected without noise.}
+\end{figure}
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\textwidth]{figures/lab_edmd_forecast.png}
+\caption{Forecast error against horizon. Dotted: single-frame noise. Dashed: spread of the held-out data.}
+\end{figure}
+
+\section{What is established and what is not}
+\begin{itemize}
+\item \textbf{Established.} The bench executes $x\to\cos(g\,x)$. That rule has $\lambda>0$ at $g=2.0$ and 2.5. The statistics of the measured series agree with this rule plus the measured noise at all seven gains.
+\item \textbf{Not shown directly.} Exponential divergence. It would need two runs from nearly equal states, and noise of 0.05 grows to full scale in about five steps.
+\item \textbf{Not separable from the series alone.} $g=2.5$ (chaos) and $g=2.6$ (periodic window plus noise).
+\item \textbf{Open.} At $g=1.0$ the measured eigenvalue is $-0.58$ against a slope of $-0.674$. Drift does not explain the difference.
+\end{itemize}
+Limits: one loop per gain; no error bars on the eigenvalues; the full camera frames stayed on the lab PC, so the analysis uses ROI sums; the split of the noise into sources is rough.
+
+A further run would gain most from averaging about four frames per step, which halves the noise and should resolve the four branches at $g=1.9$ and test the window at $g=2.6$; from a warm-up or a laser power log, to find the cause of the fall in \texttt{fA}; and from gains on both sides of $g_1=1.319$.
+
+\section*{Where things are in the project}
+\begin{center}\small
+\begin{tabular}{ll}
+\toprule
+SLM image (grating and two halves) & \texttt{src/generateTwoRegionMask.m}, \texttt{hardware/labOptics.m}\\
+Phase scan and fit & \texttt{src/runCalibration.m}, \texttt{src/calibrateInterference.m}\\
+The loop & \texttt{src/runFeedbackLoop.m}\\
+Bench run script & \texttt{scripts/run\_lab\_feedback.m}\\
+Analysis of the run & \texttt{scripts/run\_lab\_analysis.m}, \texttt{docs/LAB\_RUN\_1\_REPORT.md}\\
+Measured data & \texttt{lab\_runs/fA}, \texttt{lab\_runs/fB}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{document}

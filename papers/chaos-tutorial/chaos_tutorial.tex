@@ -1,0 +1,238 @@
+\documentclass[11pt,a4paper]{ctexart}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,graphicx,booktabs,enumitem,xcolor,caption}
+\usepackage[colorlinks,linkcolor=blue!50!black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\key}[1]{\textbf{#1}}
+\title{这个“混沌”究竟是什么\\[4pt]\large 以光学反馈映射 $x_{n+1}=\cos(g\,x_n)$ 和 12 月 7 日的实测数据为例}
+\author{PHYS 451 课程项目教程}
+\date{2026 年 12 月 8 日}
+\begin{document}
+\maketitle
+
+\section*{先说结论}
+\begin{itemize}
+\item \key{混沌是一种运动方式}：规则完全确定、没有任何随机成分，轨道却永不重复，而且对初始值极其敏感，所以长期无法预测。
+\item 它\key{不是噪声}。噪声来自外界的随机扰动；混沌来自规则本身。
+\item 产生它只需要两个动作反复进行：\key{拉伸}（把相邻的点拉开）和\key{折叠}（把拉长的区间折回有限范围）。
+\item 我们的实验里，规则是 $x_{n+1}=\cos(g\,x_n)$。增益 $g$ 小的时候系统停在一个值上；$g$ 增大，先出现周期 2、周期 4，到 $g\approx 1.97$ 之后进入混沌。
+\item 12 月 7 日的测量证实了这条规则：七个增益下的实测点都落在 $\cos(g\,x)$ 曲线上，偏差约 0.05。
+\end{itemize}
+
+\section{实验装置在做什么}
+空间光调制器（SLM）的面板分成两个区域，其中一个区域比另一个多加一个相位 $\theta$。两束光在焦平面上干涉，相机在选定的小区域（ROI）里测到的光强是
+\[
+S(\theta)=A+B\cos(\theta+\delta).
+\]
+先做一次相位扫描，拟合出 $A$、$B$、$\delta$，然后把光强换算成一个无量纲的数
+\[
+x=\frac{S-A}{B}\approx\cos(\text{相位}),\qquad -1\le x\le 1 .
+\]
+反馈回路的每一步是：
+\begin{enumerate}
+\item 相机测出 $x_n$；
+\item 计算机把下一个相位设为 $g\,x_n$，写到 SLM 上；
+\item 光经过干涉，相机测到 $x_{n+1}=\cos(g\,x_n)$。
+\end{enumerate}
+所以整个装置就是在一遍遍地执行同一条规则
+\begin{equation}
+x_{n+1}=f(x_n)=\cos(g\,x_n). \label{eq:map}
+\end{equation}
+这种“把输出再当作输入”的规则叫\key{迭代映射}。$g$ 是唯一的旋钮，叫反馈增益。光学部分只提供了一个余弦，其余全是反馈。
+
+\section{从简单开始：不动点}
+如果某个值 $x^*$ 满足 $x^*=\cos(g\,x^*)$，系统到了那里就不再动，这叫\key{不动点}。它稳不稳定，看的是该处的斜率
+\[
+f'(x)=-g\sin(g\,x).
+\]
+设当前值离不动点差一点点 $\varepsilon$，下一步的偏差是 $f'(x^*)\,\varepsilon$。
+\begin{itemize}
+\item $|f'(x^*)|<1$：偏差每步缩小，系统被吸回去，不动点稳定。
+\item $|f'(x^*)|>1$：偏差每步放大，不动点不稳定，系统待不住。
+\end{itemize}
+例如 $g=0.5$ 时 $x^*=0.900$，斜率是 $-0.218$：每一步偏差缩小到原来的约五分之一，并且正负交替。图~\ref{fig:cobweb} 左一就是这种情况。
+
+\begin{figure}[h]
+\centering\includegraphics[width=\textwidth]{figures/cobweb.png}
+\caption{蛛网图。黑线是 $\cos(g\,x)$，虚线是对角线 $x_{n+1}=x_n$。从 $x_0=0.2$ 出发，竖直走到曲线（算出下一个值），水平走到对角线（把它当作新的输入），如此反复。红色是最初 12 步，蓝色是第 300 到 400 步。}
+\label{fig:cobweb}
+\end{figure}
+
+\section{增益变大：周期倍增}
+$g$ 增大时不动点处的斜率越来越陡。到
+\[
+g_1=1.3192
+\]
+时斜率正好是 $-1$，不动点失稳。系统不再停在一个值上，而是在两个值之间来回跳，这叫\key{周期 2}（图~\ref{fig:cobweb} 左二，$g=1.4$ 时在 0.26 和 0.93 之间跳）。
+
+继续增大 $g$，周期 2 的轨道也会失稳，变成周期 4，然后周期 8、16……每次倍增所需的 $g$ 的增量越来越小，这个序列在有限的 $g$ 处就走完了。对我们的映射，这个终点在 $g\approx 1.97$。过了它，周期变成“无穷大”，也就是永不重复。这条通向混沌的路叫\key{周期倍增级联}。
+
+把每个 $g$ 对应的长时间行为画在一张图上，就得到\key{分岔图}（图~\ref{fig:bif} 上）：
+\begin{itemize}
+\item 一条线：不动点；
+\item 分成两条、四条：周期 2、周期 4；
+\item 涂满一段区间：混沌；
+\item 混沌区里突然出现的白色空隙：\key{周期窗口}，系统在那一小段 $g$ 里又回到周期运动。$g=2.6$ 就落在一个周期 4 的窗口里。
+\end{itemize}
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.92\textwidth]{figures/bifurcation.png}
+\caption{理想映射的分岔图和李雅普诺夫指数。下图红色部分 $\lambda>0$，是混沌。}
+\label{fig:bif}
+\end{figure}
+
+\section{混沌的三个特征}
+\subsection{对初始值敏感}
+取两个只差 $10^{-6}$ 的初始值，用同一条规则迭代（图~\ref{fig:sens}）。
+\begin{itemize}
+\item $g=1.4$（周期运动）：差别越来越小，两条轨道合成一条。
+\item $g=2.5$（混沌）：差别每步平均放大约 1.6 倍，二十多步后两条轨道完全不同。
+\end{itemize}
+这就是“蝴蝶效应”。衡量它的量叫\key{李雅普诺夫指数}：
+\[
+\lambda=\lim_{N\to\infty}\frac1N\sum_{n=1}^{N}\ln\bigl|f'(x_n)\bigr| ,\qquad |\Delta x_n|\approx|\Delta x_0|\,e^{\lambda n}.
+\]
+它是沿着轨道对“每步放大倍数的对数”取平均。$\lambda<0$ 表示偏差衰减，$\lambda>0$ 表示偏差指数增长，后者就是混沌的定量判据。
+
+这也给出了预测能走多远。初始误差是 $\varepsilon$ 时，可预测的步数大约是
+\[
+n_{\max}\approx\frac{1}{\lambda}\ln\frac{1}{\varepsilon}.
+\]
+注意里面是对数：把测量精度提高一千倍，在 $g=2.5$（$\lambda\approx0.50$）时只多换来约 14 步。这就是“长期不可预测”的确切含义：不是规则不知道，而是误差增长得太快。
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.95\textwidth]{figures/sensitivity.png}
+\caption{两条初始值只差 $10^{-6}$ 的轨道。上：轨道本身。下：两者之差（对数坐标）。}
+\label{fig:sens}
+\end{figure}
+
+\subsection{有界而不重复}
+$x$ 永远在 $-1$ 和 $1$ 之间，不会跑到无穷远；但它也不落入任何周期。既要不断把相邻的点拉开，又不能出界，唯一的办法是\key{边拉伸边折叠}：
+\begin{itemize}
+\item \key{拉伸}：在 $|f'|>1$ 的地方，相邻的点被拉开；
+\item \key{折叠}：余弦不是单调的，它把拉长的区间对折回 $[-1,1]$ 里。
+\end{itemize}
+就像揉面：擀长、对折、再擀长、再对折。几轮之后，原来挨着的两粒面粉会相隔很远。图~\ref{fig:fold} 画的是“最终值对初始值的依赖关系”：迭代次数越多，这条曲线的褶皱越密，一小段初始值（红色条带）就足以覆盖几乎所有可能的结果。
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.95\textwidth]{figures/stretch_fold.png}
+\caption{$g=2.5$ 时迭代 1、2、4 次后的结果随初始值的变化。褶皱数随迭代次数成倍增加。}
+\label{fig:fold}
+\end{figure}
+
+\subsection{确定性}
+规则 \eqref{eq:map} 里没有任何随机数。同一个 $x_n$ 永远给出同一个 $x_{n+1}$。这是混沌和噪声的根本区别，下一节给出一个能直接在数据上检验的办法。
+
+\section{怎样区分混沌和随机}
+只看时间序列，两者几乎一样（图~\ref{fig:rand} 左）。但把相邻两步画成点 $(x_n,\,x_{n+1})$，差别立刻出现：
+\begin{itemize}
+\item 混沌：所有点落在\key{一条曲线}上，这条曲线就是规则 $f$ 本身；
+\item 随机：点散布在整个平面，$x_n$ 对 $x_{n+1}$ 没有约束力。
+\end{itemize}
+这种图叫\key{回归图}（return map）。它是从数据里“看见”确定性的最直接手段，也是这次实验最重要的一张图。
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.95\textwidth]{figures/chaos_vs_random.png}
+\caption{上：$g=2.5$ 的混沌序列。下：把同一批数值打乱顺序。两者的数值分布完全相同，区别只在先后关系。}
+\label{fig:rand}
+\end{figure}
+
+\section{12 月 7 日的实验看到了什么}
+\subsection{规则被证实了}
+图~\ref{fig:labmap} 是七个增益下实测的回归图。黑线是 $\cos(g\,x)$，没有任何可调参数。每个增益约 1000 对点，全部贴在黑线上，均方根偏差 0.049 到 0.062。这说明台面上的装置确实在执行规则 \eqref{eq:map}。
+
+\begin{figure}[h]
+\centering\includegraphics[width=\textwidth]{figures/lab_return_maps.png}
+\caption{实测回归图（蓝点）与 $\cos(g\,x)$（黑线）。红色虚线是对实测点拟合出的映射。右下是全部残差的分布。}
+\label{fig:labmap}
+\end{figure}
+
+\subsection{各个增益的表现}
+\begin{center}\small
+\begin{tabular}{cllcc}
+\toprule
+$g$ & 理想映射 & 实测 & $\lambda$（理想） & $\lambda$（沿实测轨道）\\
+\midrule
+0.5 & 不动点 0.900 & 停在 0.867 附近 & $-1.53$ & $-1.56$\\
+1.0 & 不动点 0.739 & 停在 0.726 附近 & $-0.40$ & $-0.41$\\
+1.4 & 周期 2 & 周期 2，中途换相 3 次 & $-0.20$ & $-0.23$\\
+1.9 & 周期 4 & 两条带，周期 4 只在相关性里可见 & $-0.38$ & $-0.12$\\
+2.0 & 混沌（两条带） & 两条带 & $+0.15$ & $+0.17$\\
+2.5 & 混沌 & 铺满 $-0.9$ 到 $1.05$ & $+0.50$ & $+0.46$\\
+2.6 & 周期 4 窗口 & 铺满，和 2.5 无法区分 & $-0.11$ & $+0.54$\\
+\bottomrule
+\end{tabular}
+\end{center}
+最后一列是把实测的 $x_n$ 代入 $\ln|g\sin(g\,x_n)|$ 再取平均，用的仍是理想映射的斜率公式，所以它只是一个参考值，不是对含噪系统的严格估计。
+
+\begin{figure}[h]
+\centering\includegraphics[width=0.95\textwidth]{figures/lab_bifurcation.png}
+\caption{实测状态（蓝）画在分岔图上。灰色是理想映射，橙色是理想映射每步加上 0.051 的噪声。}
+\label{fig:labbif}
+\end{figure}
+
+\subsection{真实实验多出来的东西：噪声}
+每一帧的测量有约 0.051 的随机误差（以 $x$ 计）。回路把测到的值直接反馈回去，所以噪声每一步都进入系统。它带来三个后果：
+\begin{itemize}
+\item \key{细结构被抹掉}。$g=1.9$ 的周期 4 有四个值，实测只分得出两条带。
+\item \key{周期窗口消失}。理想映射在 $g=2.6$ 是周期 4，而且 $\lambda<0$。但这个周期轨道很“脆”，0.05 的噪声不断把系统踢出去，实测结果和混沌无法区分。
+\item \key{周期轨道会换相}。$g=1.4$ 时系统在两个值之间跳，噪声偶尔让它“错一拍”，1000 步里发生了 3 次。
+\end{itemize}
+把理想映射每步加上同样大小的噪声去模拟，这三点都能重现（图~\ref{fig:labbif} 的橙色部分）。
+
+\subsection{那么，实验里“看到混沌”了吗？}
+要分开说：
+\begin{itemize}
+\item \key{已经证实的}：装置执行的规则是 $\cos(g\,x)$（回归图）；这条规则在 $g=2.0$ 和 $2.5$ 时 $\lambda>0$；实测序列的统计性质与“这条规则加噪声”一致。
+\item \key{没有直接证实的}：指数发散本身。要直接看到它，需要从两个几乎相同的状态各跑一次再比较。这在本次实验里做不到，因为噪声 0.05 本身就比“几乎相同”大得多，五步左右就把差别放大到满幅。
+\item \key{单看实测序列分不清的}：$g=2.5$（混沌）和 $g=2.6$（周期窗口加噪声）。
+\end{itemize}
+所以准确的说法是：实验证实了一个在这些增益下\emph{会}产生混沌的确定性规则，并且测到了它在噪声下的表现。实测序列里的不规则有两个来源：一步之内的散布来自噪声；一步到下一步的大幅跳动来自规则。回归图把两者分开了：曲线的形状是规则，曲线的粗细是噪声。
+
+\section{和 Koopman / EDMD 的关系}
+映射 \eqref{eq:map} 对 $x$ 是非线性的。Koopman 的想法是换一个对象来看：不跟踪 $x$ 本身，而是跟踪 $x$ 的各种函数（1、$x$、$x^2$……，项目里用切比雪夫多项式）。这些函数“下一步的值”可以写成它们自己的\key{线性}组合，于是非线性问题变成了一个矩阵 $K$ 的问题。EDMD 就是用数据把这个矩阵拟合出来。$K$ 的本征值有直接的含义：
+\begin{itemize}
+\item 稳定不动点：本征值等于该处的斜率。$g=0.5$ 时实测得到 $-0.21$，理论值 $-0.218$。
+\item 周期 $p$ 的轨道：本征值是 $p$ 次单位根。$g=1.4$ 时实测得到 $-0.998$，理论值 $-1$。
+\item 混沌：没有孤立的、落在单位圆上的本征值；预测只在短期有效。
+\item 噪声：把本该在单位圆上的本征值拉进圆内。$g=1.9$ 时周期 4 对应的那一对本征值模长是 0.75 而不是 1，这个数衡量的是噪声破坏节拍的速度。
+\end{itemize}
+预测效果也符合混沌的特点：一步预测的误差约 0.05，已经到噪声水平；在 $g=2.5$，五步之后任何方法的误差都升到数据本身的散布（约 0.63），再往后就无从预测。
+
+\section{常见误解}
+\begin{itemize}
+\item \key{“混沌就是随机。”} 不是。规则完全确定，回归图上是一条曲线。
+\item \key{“混沌就是完全不可预测。”} 不是。短期可以预测得很准，只是可预测的步数随精度的对数增长，很快用尽。
+\item \key{“混沌需要复杂的系统。”} 不需要。一个变量、一个余弦、一个旋钮就够了，前提是规则非线性并且不单调。
+\item \key{“混沌是数值误差造成的。”} 不是。误差只决定具体走哪一条轨道，分岔图、$\lambda$ 这些统计性质不受影响。
+\item \key{“看起来乱就是混沌。”} 不一定。$g=2.6$ 的实测序列看起来和 $2.5$ 一样乱，但那是周期轨道加噪声。
+\end{itemize}
+
+\section{自己动手}
+在项目目录下打开 MATLAB：
+\begin{verbatim}
+setupProject();
+x = simulateCosineMap(0.3, 2.5, 0, 0, 200);     % 从 0.3 出发，g = 2.5，200 步
+y = simulateCosineMap(0.3+1e-6, 2.5, 0, 0, 200);
+semilogy(abs(x-y))                               % 看两条轨道怎样分开
+plot(x(1:end-1), x(2:end), '.')                  % 回归图：一条余弦曲线
+estimateLyapunov(simulateCosineMap(0.3, 2.5, 0, 3000, 5000), 2.5)   % 约 0.50
+run_bifurcation_study();                         % 完整的分岔图
+run_lab_analysis();                              % 重做实测数据的全部分析
+\end{verbatim}
+可以试着改 $g$：在 1.30 和 1.34 之间看不动点怎样变成周期 2；在 2.55 和 2.65 之间找周期窗口的边界。
+
+\section*{术语对照}
+\begin{center}\small
+\begin{tabular}{ll@{\qquad}ll}
+\toprule
+迭代映射 & iterated map & 不动点 & fixed point\\
+反馈增益 & feedback gain & 周期倍增 & period doubling\\
+分岔图 & bifurcation diagram & 周期窗口 & periodic window\\
+李雅普诺夫指数 & Lyapunov exponent & 回归图 & return map\\
+蛛网图 & cobweb plot & 拉伸与折叠 & stretching and folding\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{document}
