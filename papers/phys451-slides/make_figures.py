@@ -130,3 +130,28 @@ for a, e in zip(ax, R.edmd[1:]):
     a.set_title(f'$g$ = {e.g:.1f}, held-out trajectories'); a.set_xlabel('Steps ahead'); a.set_ylim(0, 1.15)
 ax[0].set_ylabel('rms forecast error'); ax[0].legend(loc='upper left')
 save(fig, 'edmd.png')
+
+# ---- EDMD, what it learns: the one-step map at g = 2 and the eigenvalues at g = 1
+# Left panel: a refit made here (Chebyshev degree 12, x / 1.2, least squares on all measured pairs of the
+# seeds run at g = 2), not the train/test fit of run_lab_analysis_2.m. Right panel: eigenvalues from that script.
+from numpy.polynomial import chebyshev as C
+d = load(os.path.join(repo, 'lab_runs/eA/trajectories_g2p000.mat'))['data']
+X, Y = d.x[:-1].ravel() / 1.2, d.x[1:].ravel() / 1.2
+K = np.linalg.lstsq(C.chebvander(X, 12), C.chebvander(Y, 12), rcond=None)[0]
+xx = np.linspace(X.min(), X.max(), 300)
+fig, ax = plt.subplots(2, 1, figsize=(3.3, 3.1), gridspec_kw={'hspace': 0.62, 'height_ratios': [2.6, 1]})
+a = ax[0]
+a.plot(1.2 * X, 1.2 * Y, '.', color=GREY, ms=2.5, alpha=0.5, label=f'{X.size} measured pairs', rasterized=True)
+a.plot(1.2 * xx, np.cos(d.g * 1.2 * xx), color='k', lw=1, label=r'$\cos(2x)$')
+a.plot(1.2 * xx, 1.2 * (C.chebvander(xx, 12) @ K)[:, 1], color=RED, ls='--', lw=1.4, label='EDMD, one step')
+a.set_xlabel('$x_n$', labelpad=1); a.set_ylabel('$x_{n+1}$'); a.set_title('$g$ = 2: the map EDMD learned'); a.legend(loc='lower center', markerscale=3)
+a = ax[1]; e = R.edmd[0]; mu = R.fixed.multiplier; lam = np.real(e.lowEigenvalues[:3])
+names = ['1', f'$\\mu = {mu:.3f}$', f'$\\mu^2 = {mu ** 2:.3f}$']
+for k in range(3):
+    a.plot([mu ** k], [1], 'x', color='k', ms=6, mew=1.2); a.text(mu ** k, 1.45, names[k], ha='center', fontsize=7)
+    a.plot([lam[k]], [0], 'o', color=RED, ms=4.5); a.text(lam[k], -0.75, f'${lam[k]:.2f}$', ha='center', fontsize=7, color=RED)
+a.text(-1.02, 1, 'ideal', ha='right', va='center', fontsize=7); a.text(-1.02, 0, 'EDMD', ha='right', va='center', fontsize=7, color=RED)
+a.set_ylim(-1.1, 2.1); a.set_xlim(-1.0, 1.2); a.set_yticks([]); a.grid(axis='y', alpha=0); a.spines['left'].set_visible(False)
+a.set_xlabel('Eigenvalue', labelpad=1); a.set_title('$g$ = 1: leading eigenvalues (degree 4)')
+save(fig, 'edmd_map.png')
+print('one-step rms of the refit:', 1.2 * np.sqrt(np.mean(((C.chebvander(X, 12) @ K)[:, 1] - Y) ** 2)), 'pairs', X.size)

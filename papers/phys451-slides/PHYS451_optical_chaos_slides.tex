@@ -186,22 +186,40 @@ sweep & 61 gains from 1.0 to 2.8, 120 steps\\
 \end{frame}
 
 % ---------------------------------------------------------------- 7
-\begin{frame}{Koopman view: EDMD learns the map from data}
+\begin{frame}{Koopman view: trade the nonlinear map for a linear one}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.53\textwidth}\small
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item Follow functions of the state instead of the state. The \key{Koopman operator} advances any observable $\psi$ by one step: $(\mathcal{K}\psi)(x)=\psi\bigl(f(x)\bigr)$.
+\item It is \emph{linear}, at the price of infinitely many dimensions.
+\item \key{EDMD} keeps a finite dictionary $\Psi$, here Chebyshev polynomials $T_0(x),\dots,T_{12}(x)$. Least squares on measured pairs gives a $13\times13$ matrix:
+$\Psi(x_{n+1})\approx\Psi(x_n)\,K$.
+\item Forecast $h$ steps with $\Psi(x_0)\,K^h$ and read $x$ off the $T_1$ component. \key{No model of the optics goes in.}
+\item Check at $g=1$: near a stable fixed point the Koopman eigenvalues are powers of the slope $\mu=f'(x^*)$. EDMD finds $-0.61$ and $0.47$.
+\end{itemize}
+\end{column}
+\begin{column}{0.44\textwidth}
+\centering\includegraphics[width=\linewidth]{figures/edmd_map.png}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 7b
+\begin{frame}{EDMD forecasts on trajectories it has not seen}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.34\textwidth}\small
-\begin{itemize}\setlength{\itemsep}{5pt}
-\item Lift $x$ to polynomials $\psi_0(x),\dots,\psi_{12}(x)$ and fit a \emph{linear} map $\psi(x_{n+1})\approx K\,\psi(x_n)$.
+\begin{itemize}\setlength{\itemsep}{2pt}
 \item Train on two trajectories in three, test on the third.
-\item One step ahead, the error is the \key{noise of one step}: as good as the ideal map.
-\item A linear model in $x$ alone fails.
-\item Useful horizon at $g=2.5$: about 3 steps.
+\item One step ahead the error is the \key{noise of one step}, 0.05 to 0.06: as good as the ideal map.
+\item Linear DMD (a straight line in $x$) fails: the dictionary carries the nonlinearity.
+\item At $g=2.5$ the forecast is useful for \key{about 3 steps}, the limit set by the noise and the Lyapunov exponent. Beyond it EDMD settles at the mean.
 \end{itemize}
 \end{column}
 \begin{column}{0.64\textwidth}
 \centering\includegraphics[width=\linewidth]{figures/edmd.png}
 
 \vspace{-1mm}
-\fnote{At $g=1$ the leading EDMD eigenvalue below 1 is $-0.60$: the same flattened slope as the line fits.}
+\fnote{In chaos the eigenvalues of a finite $K$ depend on the dictionary and the sampling; they are not read as Koopman eigenvalues here.}
 \end{column}
 \end{columns}
 \end{frame}
