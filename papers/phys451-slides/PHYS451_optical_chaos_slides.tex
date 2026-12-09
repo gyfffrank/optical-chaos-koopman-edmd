@@ -1,0 +1,232 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{amsmath,graphicx,booktabs,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{ink}{HTML}{1F2933}
+\definecolor{accent}{HTML}{2A6FB0}
+\definecolor{warm}{HTML}{C8502A}
+\definecolor{soft}{HTML}{6B7280}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=accent}
+\setbeamercolor{title}{fg=accent}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{footline}{fg=soft}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamerfont{title}{series=\bfseries,size=\LARGE}
+\setbeamertemplate{itemize item}{\raisebox{0.25ex}{\tiny$\blacksquare$}}
+\setbeamertemplate{itemize subitem}{--}
+\setbeamertemplate{footline}{\hfill\usebeamerfont{footline}\usebeamercolor[fg]{footline}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace{4mm}\vspace{2.5mm}}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\setlength{\leftmargini}{1.2em}
+\newcommand{\key}[1]{\textcolor{warm}{\textbf{#1}}}
+\newcommand{\fnote}[1]{{\footnotesize\textcolor{soft}{#1}}}
+
+\title{Optical chaos in an SLM--camera feedback loop}
+\subtitle{Measured dynamics of $x_{n+1}=\cos(g\,x_n)$ and a Koopman (EDMD) model}
+\author{Oscar Jaroker \and Yufeng Gu}
+\institute{PHYS 451 course project}
+\date{December 2026}
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+% ---------------------------------------------------------------- 1
+\begin{frame}{The loop: light computes a cosine, the computer feeds it back}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.53\textwidth}
+\centering
+\begin{tikzpicture}[font=\footnotesize,box/.style={draw=accent,rounded corners=2pt,thick,minimum height=8.5mm,text width=21mm,align=center},
+  >={Stealth[length=2mm]},node distance=9mm and 19mm]
+\node[box] (slm) {SLM\\[-1pt]\scriptsize phase step $\theta$};
+\node[box,right=of slm] (lens) {lens\\[-1pt]\scriptsize halves interfere};
+\node[box,below=of lens] (cam) {camera\\[-1pt]\scriptsize focal spot};
+\node[box,below=of slm] (pc) {computer\\[-1pt]\scriptsize $\theta_{n+1}=g\,x_n$};
+\draw[->,thick,warm] (slm) -- (lens);
+\draw[->,thick,warm] (lens) -- (cam);
+\draw[->,thick] (cam) -- node[above]{\scriptsize brightness $S$} (pc);
+\draw[->,thick] (pc) -- (slm);
+\end{tikzpicture}
+
+\vspace{2mm}
+\includegraphics[width=0.72\linewidth]{figures/slm_pattern.png}
+
+\vspace{-1mm}
+\fnote{SLM image at the centre line: only the right half shifts.}
+\end{column}
+\begin{column}{0.45\textwidth}
+\begin{itemize}\setlength{\itemsep}{5pt}
+\item The SLM shows one grating. The right half carries an extra phase $\theta$.
+\item At the focus the two halves interfere: $S=A+B\cos\theta$, so $x=(S-A)/B=\cos\theta$.
+\item The computer scales the measured $x$ by the gain $g$ and writes it back as the next phase.
+\end{itemize}
+\vspace{2mm}
+\[
+\boxed{\,x_{n+1}=\cos(g\,x_n)\,}
+\]
+\vspace{-1mm}
+\begin{itemize}
+\item \key{One number per frame.} The chaos is in the sequence $x_1,x_2,\dots$, not in any single image.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 2
+\begin{frame}{What the ideal map predicts}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.50\textwidth}
+\centering\includegraphics[width=\linewidth]{figures/ideal_map.png}
+\end{column}
+\begin{column}{0.46\textwidth}
+\begin{itemize}\setlength{\itemsep}{6pt}
+\item Small gain: every start falls onto one \key{fixed point} $x^*=\cos(g\,x^*)$.
+\item It is stable while the slope $|f'(x^*)|<1$. At $g=1.319$ the slope reaches $-1$: \key{period doubling}.
+\item Beyond $g\approx 2$: \key{chaos}, with narrow periodic windows.
+\item Lyapunov exponent $\lambda>0$ means nearby states part as $e^{\lambda n}$.\\
+At $g=2.5$: $\lambda=0.50$, a factor 1.64 per step.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 3
+\begin{frame}{On the bench: two runs}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.47\textwidth}\small
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item One step: write the phase, wait, take one frame, sum 26 pixels of the focal spot. About \key{0.9 s per step}.
+\item A phase scan before each set of loops gives $A$, $B$ and the phase offset of the optics.
+\item \textbf{Run 1} (7 Dec): 7 gains, 1000 steps each.
+\item \textbf{Run 2} (8 Dec): \key{11\,640 steps} in many short trajectories.
+\end{itemize}
+\vspace{0mm}
+{\scriptsize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Run 2 part & Design\\
+\midrule
+replicas & 8 starts $\times$ 10 repeats, $g=0.5,\,1.4,\,2.5$\\
+seeds & 24 starts, 40 steps, $g=1.0,\,2.0$\\
+sweep & 61 gains from 1.0 to 2.8, 120 steps\\
+\bottomrule
+\end{tabular}}
+\end{column}
+\begin{column}{0.50\textwidth}
+\centering\includegraphics[width=0.95\linewidth]{figures/response.png}
+
+\vspace{-1mm}
+{\footnotesize Fit $a+c\cos q-s\sin q$: \key{$c=0.9998\pm0.0010$},\\ $s=-0.002$, $a=0.010$. Noise per step: 0.057 rms.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 4
+\begin{frame}{Result 1: the measured bifurcation diagram}
+\centering\includegraphics[width=0.76\linewidth]{figures/sweep.png}
+\vspace{-2mm}\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\begin{itemize}
+\item The fixed point, the split into two branches and the broad chaotic band are all there.
+\item The attractor size lies inside the 95\,\% band of the noisy map at \key{50 of 61 gains}.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{itemize}
+\item Noise turns the sharp period doubling at $g=1.319$ into a gradual widening that starts near $g=1.2$.
+\item Period 4 and the periodic windows above $g=2$ are \key{filled in by the noise}.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 5
+\begin{frame}{Result 2: nearby states part at the predicted rate}
+\centering\includegraphics[width=0.76\linewidth]{figures/replicas.png}
+\vspace{-2mm}\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\begin{itemize}
+\item At $g=2.5$ the repeats stay together for two or three steps and are unrelated after five.
+\item Spread: 0.043, 0.086, 0.163, 0.306, 0.432, then saturation near 0.6.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{itemize}
+\item Stretching per step with the noise taken out: \key{1.75 measured}, 1.58 from the ideal map along the same starts.
+\item At $g=0.5$ the spread stays at the noise level.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 6
+\begin{frame}{A discrepancy: the slope at the fixed point}
+\centering\includegraphics[width=0.70\linewidth]{figures/fixed_point.png}
+\vspace{-2mm}\small
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\begin{itemize}
+\item At $g=1$ the ideal slope is $-0.674$. Plain fits give \key{$-0.60$} in both runs, about 3 standard deviations off.
+\item Ruled out: memory of the previous step, and a locally flatter response.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{itemize}
+\item The noise is not white: about \key{9\,\%} of its variance drifts slowly (correlation time $\sim$100~s).
+\item An estimator that ignores a slow baseline gives \key{$-0.650\pm0.032$}, consistent with the ideal value.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 7
+\begin{frame}{Koopman view: EDMD learns the map from data}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.34\textwidth}\small
+\begin{itemize}\setlength{\itemsep}{5pt}
+\item Lift $x$ to polynomials $\psi_0(x),\dots,\psi_{12}(x)$ and fit a \emph{linear} map $\psi(x_{n+1})\approx K\,\psi(x_n)$.
+\item Train on two trajectories in three, test on the third.
+\item One step ahead, the error is the \key{noise of one step}: as good as the ideal map.
+\item A linear model in $x$ alone fails.
+\item Useful horizon at $g=2.5$: about 3 steps.
+\end{itemize}
+\end{column}
+\begin{column}{0.64\textwidth}
+\centering\includegraphics[width=\linewidth]{figures/edmd.png}
+
+\vspace{-1mm}
+\fnote{At $g=1$ the leading EDMD eigenvalue below 1 is $-0.60$: the same flattened slope as the line fits.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 8
+\begin{frame}{Summary}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.56\textwidth}
+\textbf{Shown}
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item The optical loop iterates $x_{n+1}=\cos(g\,x_n)$: cosine amplitude $0.9998\pm0.0010$ over 11\,640 steps.
+\item Fixed point, period doubling and chaos appear at the gains the map predicts, blurred by a noise of 0.057 per step.
+\item At $g=2.5$ nearby states part by a factor $\approx1.7$ per step, as the Lyapunov exponent says.
+\item EDMD recovers the dynamics from measured trajectories and forecasts as well as the true map.
+\end{itemize}
+\end{column}
+\begin{column}{0.40\textwidth}
+\textbf{Open}
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item What on the bench produces the slow part of the noise (laser power, air currents, the SLM)?
+\item Period 4 and the periodic windows need a lower noise to be seen.
+\item The remaining 0.02 to 0.05 in the plain slope fits: chance, or more slow noise than fitted?
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\end{document}
