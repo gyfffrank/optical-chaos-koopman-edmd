@@ -105,7 +105,7 @@ ax[0].set_title(f'$g$ = {r.g}: the same start repeated 10 times'); ax[0].set_xla
 a = ax[1]; a.plot(gs, lyap, color=GREY, lw=0.7, label='ideal map'); a.axhline(0, color='k', lw=0.6)
 a.fill_between(gs, 0, lyap, where=lyap > 0, color=RED, alpha=0.25, lw=0)
 rng = np.random.default_rng(451)
-for r, (tx, ty, ha, va) in zip(R.replicas, ((0.62, -1.45, 'left', 'bottom'), (1.32, 0.1, 'right', 'bottom'), (2.5, 0.68, 'center', 'bottom'))):
+for r, (tx, ty, ha, va) in zip(R.replicas, ((0.62, -1.3, 'left', 'bottom'), (1.32, 0.1, 'right', 'bottom'), (2.5, 0.68, 'center', 'bottom'))):
     l = np.log(np.abs(r.g * np.sin(r.g * r.x[3:]))); m = l.mean()
     sd = np.std([l[:, rng.integers(0, l.shape[1], l.shape[1])].mean() for _ in range(1000)])
     a.errorbar(r.g, m, sd, fmt='o', color=RED, ms=4, lw=1, capsize=2, label='measured states' if r.g < 1 else None, zorder=5)
