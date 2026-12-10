@@ -172,9 +172,6 @@ At $g=2.5$: $\lambda=0.50$, a factor 1.64 per step.
 \begin{column}{0.52\textwidth}\small
 \textbf{1. The idea.} The map $f$ is nonlinear in $x$. The rule that updates a \emph{function} of the state, $\psi(x)\mapsto\psi\bigl(f(x)\bigr)$, is linear. That rule is the \key{Koopman operator}.
 
-\vspace{1mm}
-\fnote{Toy case: for $f(x)=x^2$ the list $(x,\,x^2,\,x^4,\dots)$ just shifts by one place per step.}
-
 \vspace{2.5mm}
 \textbf{2. EDMD makes it finite.} Track 13 functions, the Chebyshev polynomials $\Psi=(T_0,\dots,T_{12})$, and fit one $13\times13$ matrix $K$ to the measured pairs by least squares:
 \[
