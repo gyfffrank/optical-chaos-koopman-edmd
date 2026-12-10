@@ -5,14 +5,13 @@
 \definecolor{ink}{HTML}{1F2933}
 \definecolor{accent}{HTML}{2A6FB0}
 \definecolor{warm}{HTML}{C8502A}
-\definecolor{soft}{HTML}{6B7280}
 \usefonttheme{professionalfonts}
 \setbeamertemplate{navigation symbols}{}
 \setbeamercolor{normal text}{fg=ink}
 \setbeamercolor{frametitle}{fg=accent}
 \setbeamercolor{title}{fg=accent}
 \setbeamercolor{structure}{fg=accent}
-\setbeamercolor{footline}{fg=soft}
+\setbeamercolor{footline}{fg=ink}
 \setbeamerfont{frametitle}{series=\bfseries,size=\large}
 \setbeamerfont{title}{series=\bfseries,size=\LARGE}
 \setbeamertemplate{itemize item}{\raisebox{0.25ex}{\tiny$\blacksquare$}}
@@ -21,7 +20,7 @@
 \setbeamersize{text margin left=8mm,text margin right=8mm}
 \setlength{\leftmargini}{1.2em}
 \newcommand{\key}[1]{\textcolor{warm}{\textbf{#1}}}
-\newcommand{\fnote}[1]{{\footnotesize\textcolor{soft}{#1}}}
+\newcommand{\fnote}[1]{{\footnotesize#1}}
 
 \title{Optical chaos in an SLM--camera feedback loop}
 \subtitle{Measured dynamics of $x_{n+1}=\cos(g\,x_n)$ and a Koopman (EDMD) model}
@@ -165,41 +164,32 @@ sweep & 61 gains from 1.0 to 2.8, 120 steps\\
 \end{columns}
 \end{frame}
 
-% ---------------------------------------------------------------- 6
-\begin{frame}{A discrepancy: the slope at the fixed point}
-\centering\includegraphics[width=0.70\linewidth]{figures/fixed_point.png}
-\vspace{-2mm}\small
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.48\textwidth}
-\begin{itemize}
-\item At $g=1$ the ideal slope is $-0.674$. Plain fits give \key{$-0.60$} in both runs, about 3 standard deviations off.
-\item Ruled out: memory of the previous step, and a locally flatter response.
-\end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\begin{itemize}
-\item The noise is not white: about \key{9\,\%} of its variance drifts slowly (correlation time $\sim$100~s).
-\item An estimator that ignores a slow baseline gives \key{$-0.650\pm0.032$}, consistent with the ideal value.
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
 % ---------------------------------------------------------------- 7
-\begin{frame}{Koopman view: trade the nonlinear map for a linear one}
+\begin{frame}{Koopman view: a linear model learned from the data}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.53\textwidth}\small
-\begin{itemize}\setlength{\itemsep}{2pt}
-\item Follow functions of the state instead of the state. The \key{Koopman operator} advances any observable $\psi$ by one step: $(\mathcal{K}\psi)(x)=\psi\bigl(f(x)\bigr)$.
-\item It is \emph{linear}, at the price of infinitely many dimensions.
-\item \key{EDMD} keeps a finite dictionary $\Psi$, here Chebyshev polynomials $T_0(x),\dots,T_{12}(x)$. Least squares on measured pairs gives a $13\times13$ matrix:
-$\Psi(x_{n+1})\approx\Psi(x_n)\,K$.
-\item Forecast $h$ steps with $\Psi(x_0)\,K^h$ and read $x$ off the $T_1$ component. \key{No model of the optics goes in.}
-\item Check at $g=1$: near a stable fixed point the Koopman eigenvalues are powers of the slope $\mu=f'(x^*)$. EDMD finds $-0.61$ and $0.47$.
-\end{itemize}
+\begin{column}{0.52\textwidth}\small
+\textbf{1. The idea.} The map $f$ is nonlinear in $x$. The rule that updates a \emph{function} of the state, $\psi(x)\mapsto\psi\bigl(f(x)\bigr)$, is linear. That rule is the \key{Koopman operator}.
+
+\vspace{1mm}
+\fnote{Toy case: for $f(x)=x^2$ the list $(x,\,x^2,\,x^4,\dots)$ just shifts by one place per step.}
+
+\vspace{2.5mm}
+\textbf{2. EDMD makes it finite.} Track 13 functions, the Chebyshev polynomials $\Psi=(T_0,\dots,T_{12})$, and fit one $13\times13$ matrix $K$ to the measured pairs by least squares:
+\[
+\Psi(x_{n+1})\approx\Psi(x_n)\,K
+\]
+
+\vspace{-1mm}
+\textbf{3. Forecast.} Multiply by $K$ once per step, $\Psi(x_0)\,K^h$, and read $x$ off the $T_1$ term.
+
+\vspace{2.5mm}
+\key{No model of the optics goes in:} only the measured sequence.
 \end{column}
-\begin{column}{0.44\textwidth}
-\centering\includegraphics[width=\linewidth]{figures/edmd_map.png}
+\begin{column}{0.46\textwidth}
+\centering\includegraphics[width=\linewidth,trim={0 82bp 0 0},clip]{figures/edmd_map.png}
+
+\vspace{1mm}
+\fnote{One multiplication by $K$, read off as $x_{n+1}$, against the true map $\cos(2x)$.}
 \end{column}
 \end{columns}
 \end{frame}
@@ -225,26 +215,10 @@ $\Psi(x_{n+1})\approx\Psi(x_n)\,K$.
 \end{frame}
 
 % ---------------------------------------------------------------- 8
-\begin{frame}{Summary}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.56\textwidth}
-\textbf{Shown}
-\begin{itemize}\setlength{\itemsep}{4pt}
-\item The optical loop iterates $x_{n+1}=\cos(g\,x_n)$: cosine amplitude $0.9998\pm0.0010$ over 11\,640 steps.
-\item Fixed point, period doubling and chaos appear at the gains the map predicts, blurred by a noise of 0.057 per step.
-\item At $g=2.5$ nearby states part by a factor $\approx1.7$ per step, as the Lyapunov exponent says.
-\item EDMD recovers the dynamics from measured trajectories and forecasts as well as the true map.
-\end{itemize}
-\end{column}
-\begin{column}{0.40\textwidth}
-\textbf{Open}
-\begin{itemize}\setlength{\itemsep}{4pt}
-\item What on the bench produces the slow part of the noise (laser power, air currents, the SLM)?
-\item Period 4 and the periodic windows need a lower noise to be seen.
-\item The remaining 0.02 to 0.05 in the plain slope fits: chance, or more slow noise than fitted?
-\end{itemize}
-\end{column}
-\end{columns}
+\begin{frame}[plain]
+\centering\vfill
+{\usebeamercolor[fg]{title}\fontsize{40}{48}\selectfont\bfseries Thank you}
+\vfill
 \end{frame}
 
 \end{document}

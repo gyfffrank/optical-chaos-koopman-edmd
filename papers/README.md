@@ -4,7 +4,7 @@
 |---|---|
 | `phys451-english-report/` | Report in English, 10 pages: what is on the SLM, one step of the feedback loop, the map x -> cos(g x), and the results of the bench run of 7 December 2026. |
 | `chaos-tutorial/` | Tutorial in Chinese, 8 pages: what the chaos in this project is, with the same bench results as examples. |
-| `phys451-slides/` | Slides in English for a 10-minute talk (beamer, 16:9, 10 pages): the loop, the ideal map, and the results of the bench runs of 7 and 8 December 2026. |
+| `phys451-slides/` | Slides in English for a 10-minute talk (beamer, 16:9, 9 pages): the loop, the ideal map, and the results of the bench runs of 7 and 8 December 2026. |
 
 Each folder holds the PDF, its LaTeX source, the figures and the script that
 draws the figures made for that document.
