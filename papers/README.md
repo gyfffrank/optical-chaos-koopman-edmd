@@ -4,7 +4,7 @@
 |---|---|
 | `phys451-english-report/` | Report in English, 10 pages: what is on the SLM, one step of the feedback loop, the map x -> cos(g x), and the results of the bench run of 7 December 2026. |
 | `chaos-tutorial/` | Tutorial in Chinese, 8 pages: what the chaos in this project is, with the same bench results as examples. |
-| `phys451-slides/` | Slides in English for a 10-minute talk (beamer, 16:9, 9 pages): the loop, the ideal map, and the results of the bench runs of 7 and 8 December 2026. |
+| `phys451-slides/` | Slides in English for a 10-minute talk (beamer, 16:9, 9 pages): the loop, the ideal map, and the results of the bench run of 8 December 2026. |
 
 Each folder holds the PDF, its LaTeX source, the figures and the script that
 draws the figures made for that document.
@@ -27,10 +27,10 @@ draws the figures made for that document.
 - The figures named `lab_*.png` in both folders are copies of
   `results/lab_run_1/`, drawn by `scripts/run_lab_analysis.m`. That script also
   needs the measurement files.
-- `phys451-slides/make_figures.py <project root>` draws the SLM and ideal-map
-  figures from numpy alone. The measured figures read the analysis output of the
-  second bench run and its trajectory files, which are not part of this
-  repository; without a project root the script stops after the first two.
+- `phys451-slides/make_figures.py <project root>` draws the ideal-map
+  figure from numpy alone. The other figures read the analysis output of the
+  second bench run and its trajectory and preview files, which are not part of
+  this repository; without a project root the script stops after the first.
 
 The measurement files of the bench run (`.mat`, `.csv`, full camera frames) are
 not in this repository. The PNG files under `lab_runs/` are the plots the bench

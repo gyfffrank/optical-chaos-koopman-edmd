@@ -35,41 +35,53 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 1
-\begin{frame}{The loop: light computes a cosine, the computer feeds it back}
+\begin{frame}{The optical feedback loop}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.53\textwidth}
+\begin{column}{0.52\textwidth}
 \centering
-\begin{tikzpicture}[font=\footnotesize,box/.style={draw=accent,rounded corners=2pt,thick,minimum height=8.5mm,text width=21mm,align=center},
-  >={Stealth[length=2mm]},node distance=9mm and 19mm]
-\node[box] (slm) {SLM\\[-1pt]\scriptsize phase step $\theta$};
-\node[box,right=of slm] (lens) {lens\\[-1pt]\scriptsize halves interfere};
-\node[box,below=of lens] (cam) {camera\\[-1pt]\scriptsize focal spot};
-\node[box,below=of slm] (pc) {computer\\[-1pt]\scriptsize $\theta_{n+1}=g\,x_n$};
-\draw[->,thick,warm] (slm) -- (lens);
-\draw[->,thick,warm] (lens) -- (cam);
-\draw[->,thick] (cam) -- node[above]{\scriptsize brightness $S$} (pc);
-\draw[->,thick] (pc) -- (slm);
+\begin{tikzpicture}[scale=0.88,transform shape,font=\scriptsize,>={Stealth[length=1.8mm]}]
+\coordinate (su) at (5.52,2.05); \coordinate (sl) at (5.60,1.47); \coordinate (cam) at (0.78,0.24);
+% beams
+\fill[red,opacity=0.22] (0.62,2.16) -- (su) -- (sl) -- (0.62,2.04) -- cycle;
+\fill[red,opacity=0.22] (su) -- (2.78,1.28) -- (cam) -- (3.02,0.52) -- (sl) -- cycle;
+% laser
+\node[draw,thick,fill=black!6,minimum width=11mm,minimum height=5mm] at (0.05,2.1) {laser};
+% SLM, two halves
+\begin{scope}[shift={(5.62,1.76)},rotate=8]
+\fill[black!22] (-0.09,0) rectangle (0.09,0.6);
+\fill[warm!60] (-0.09,-0.6) rectangle (0.09,0);
+\draw[thick] (-0.09,-0.6) rectangle (0.09,0.6);
+\end{scope}
+\node[above] at (5.55,2.42) {SLM};
+\node[right] at (5.72,2.08) {reference};
+\node[right,warm] at (5.80,1.46) {$+\theta$};
+% lens
+\draw[thick,fill=accent!15,rotate around={107.5:(2.9,0.9)}] (2.9,0.9) ellipse (0.52 and 0.085);
+\node[above left] at (2.72,1.32) {lens};
+% camera
+\node[draw,thick,fill=black!6,minimum width=4.5mm,minimum height=8mm,rotate=17.5] (c) at (0.55,0.17) {};
+\node[above] at (0.5,0.62) {camera};
+\node[align=left,right] at (1.0,0.02) {at the focus};
+% computer
+\node[draw=accent,thick,rounded corners=2pt,inner sep=3pt] (pc) at (3.1,-0.62) {computer:\ \ $\theta_{n+1}=g\,x_n$};
+\draw[->,thick,accent] (0.42,-0.3) |- node[pos=0.75,below]{signal $S$} (pc.west);
+\draw[->,thick,accent] (pc.east) -| node[pos=0.25,below]{phase $\theta$} (5.72,1.1);
 \end{tikzpicture}
 
-\vspace{2mm}
-\includegraphics[width=0.72\linewidth]{figures/slm_pattern.png}
+\vspace{0mm}
+\includegraphics[width=0.74\linewidth]{figures/slm_camera.png}
 
-\vspace{-1mm}
-\fnote{SLM image at the centre line: only the right half shifts.}
+\vspace{-2mm}
+{\scriptsize $S$ is the sum inside the red ROI (29 pixels).}
 \end{column}
-\begin{column}{0.45\textwidth}
-\begin{itemize}\setlength{\itemsep}{5pt}
-\item The SLM shows one grating. The right half carries an extra phase $\theta$.
-\item At the focus the two halves interfere: $S=A+B\cos\theta$, so $x=(S-A)/B=\cos\theta$.
-\item The computer scales the measured $x$ by the gain $g$ and writes it back as the next phase.
-\end{itemize}
-\vspace{2mm}
-\[
-\boxed{\,x_{n+1}=\cos(g\,x_n)\,}
-\]
-\vspace{-1mm}
-\begin{itemize}
-\item \key{One number per frame.} The chaos is in the sequence $x_1,x_2,\dots$, not in any single image.
+\begin{column}{0.45\textwidth}\small
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item The SLM shows one grating. One half carries an extra phase $\theta$.
+\item The lens brings both halves to one spot, where they interfere: $S(\theta)=A+B\cos\theta$.
+\item A phase scan gives \key{$A\approx23\,000$}, \key{$B\approx10\,800$} counts: $S$ swings from 12\,000 to 34\,000.
+\item The computer normalises, $x=(S-A)/B=\cos\theta$, and writes $g\,x$ back as the next phase:\\[3pt]
+\centerline{$\boxed{\,x_{n+1}=\cos(g\,x_n)\,}$}
+\item \key{One number per frame}: the chaos is in the sequence $x_1,x_2,\dots$
 \end{itemize}
 \end{column}
 \end{columns}
@@ -94,71 +106,61 @@ At $g=2.5$: $\lambda=0.50$, a factor 1.64 per step.
 \end{frame}
 
 % ---------------------------------------------------------------- 3
-\begin{frame}{On the bench: two runs}
+\begin{frame}{Measured return maps: from a fixed point to chaos}
+\centering\includegraphics[width=0.93\linewidth]{figures/return_maps.png}
+\vspace{-2mm}\small
 \begin{columns}[T,onlytextwidth]
-\begin{column}{0.47\textwidth}\small
-\begin{itemize}\setlength{\itemsep}{3pt}
-\item One step: write the phase, wait, take one frame, sum 26 pixels of the focal spot. About \key{0.9 s per step}.
-\item A phase scan before each set of loops gives $A$, $B$ and the phase offset of the optics.
-\item \textbf{Run 1} (7 Dec): 7 gains, 1000 steps each.
-\item \textbf{Run 2} (8 Dec): \key{11\,640 steps} in many short trajectories.
+\begin{column}{0.48\textwidth}
+\begin{itemize}
+\item Each dot is one measured pair $(x_n,x_{n+1})$. The black curve is $\cos(g\,x)$, \key{not a fit}; the dots sit on it within the noise of 0.06.
+\item $g=1$: one cluster where the curve meets the diagonal. Every start ends at this \key{fixed point}.
 \end{itemize}
-\vspace{0mm}
-{\scriptsize
-\begin{tabular}{@{}ll@{}}
-\toprule
-Run 2 part & Design\\
-\midrule
-replicas & 8 starts $\times$ 10 repeats, $g=0.5,\,1.4,\,2.5$\\
-seeds & 24 starts, 40 steps, $g=1.0,\,2.0$\\
-sweep & 61 gains from 1.0 to 2.8, 120 steps\\
-\bottomrule
-\end{tabular}}
 \end{column}
-\begin{column}{0.50\textwidth}
-\centering\includegraphics[width=0.95\linewidth]{figures/response.png}
-
-\vspace{-1mm}
-{\footnotesize Fit $a+c\cos q-s\sin q$: \key{$c=0.9998\pm0.0010$},\\ $s=-0.002$, $a=0.010$. Noise per step: 0.057 rms.}
+\begin{column}{0.48\textwidth}
+\begin{itemize}
+\item $g=1.51$: two clusters, mirror images in the diagonal. The state alternates between two values: \key{period 2}.
+\item $g=2$ and $2.5$: the dots spread along the curve and then cover it. The state never settles: \key{chaos}.
+\end{itemize}
 \end{column}
 \end{columns}
 \end{frame}
 
 % ---------------------------------------------------------------- 4
 \begin{frame}{Result 1: the measured bifurcation diagram}
-\centering\includegraphics[width=0.76\linewidth]{figures/sweep.png}
-\vspace{-2mm}\small
+\centering\includegraphics[width=0.88\linewidth]{figures/sweep.png}
+\vspace{-3mm}\small
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.48\textwidth}
 \begin{itemize}
-\item The fixed point, the split into two branches and the broad chaotic band are all there.
-\item The attractor size lies inside the 95\,\% band of the noisy map at \key{50 of 61 gains}.
+\item Each column of dots is 80 successive states at one gain.
+\item \textbf{Ideal map:} one value, then two at $g=1.319$ (red line), then four, then chaotic bands with periodic windows.
 \end{itemize}
 \end{column}
 \begin{column}{0.48\textwidth}
 \begin{itemize}
-\item Noise turns the sharp period doubling at $g=1.319$ into a gradual widening that starts near $g=1.2$.
-\item Period 4 and the periodic windows above $g=2$ are \key{filled in by the noise}.
+\item \textbf{With the measured noise:} the sharp fork becomes a gradual widening; period 4 and the windows are \key{filled in}.
+\item \textbf{Measured:} the same picture as the middle panel. The bench follows the noisy map.
 \end{itemize}
 \end{column}
 \end{columns}
 \end{frame}
 
 % ---------------------------------------------------------------- 5
-\begin{frame}{Result 2: nearby states part at the predicted rate}
-\centering\includegraphics[width=0.76\linewidth]{figures/replicas.png}
+\begin{frame}{Result 2: sensitivity to the start, and the Lyapunov exponent}
+\centering\includegraphics[width=0.80\linewidth]{figures/replicas.png}
 \vspace{-2mm}\small
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.48\textwidth}
 \begin{itemize}
-\item At $g=2.5$ the repeats stay together for two or three steps and are unrelated after five.
-\item Spread: 0.043, 0.086, 0.163, 0.306, 0.432, then saturation near 0.6.
+\item Left: ten repeats agree for two or three steps and are \key{unrelated after five}. Their spread grows 0.04, 0.09, 0.16, 0.31.
+\item Right: $\lambda$ is the mean of $\ln|f'(x_n)|$ over the measured states. Differences go as $e^{\lambda n}$.
 \end{itemize}
 \end{column}
 \begin{column}{0.48\textwidth}
 \begin{itemize}
-\item Stretching per step with the noise taken out: \key{1.75 measured}, 1.58 from the ideal map along the same starts.
-\item At $g=0.5$ the spread stays at the noise level.
+\item $g=0.5$: $\lambda=-1.52$. Differences die out (fixed point).
+\item $g=1.4$: $\lambda=-0.13$. Still stable (period 2).
+\item $g=2.5$: \key{$\lambda=+0.47\pm0.03$}, ideal $+0.50$. Differences grow by 1.6 per step: chaos.
 \end{itemize}
 \end{column}
 \end{columns}

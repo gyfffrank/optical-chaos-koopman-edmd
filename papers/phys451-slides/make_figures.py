@@ -1,8 +1,8 @@
 """Figures for the slides. Usage: python3 make_figures.py <project root>
 
-The ideal-map and SLM figures need numpy and matplotlib only. The others read
+The ideal-map figure needs numpy and matplotlib only. The others read
 results/lab_run_2/lab2_analysis.mat (written by scripts/run_lab_analysis_2.m) and the
-trajectory files under lab_runs/; those measurement files are not part of this repository.
+trajectory and preview files under lab_runs/; those measurement files are not part of this repository.
 """
 import glob, os, sys
 import numpy as np, matplotlib
@@ -15,23 +15,9 @@ repo = sys.argv[1] if len(sys.argv) > 1 else None
 plt.rcParams.update({'font.size': 8, 'axes.titlesize': 8, 'axes.grid': True, 'grid.alpha': 0.3, 'legend.fontsize': 7,
                      'legend.frameon': False, 'savefig.dpi': 300, 'savefig.bbox': 'tight', 'axes.spines.top': False,
                      'axes.spines.right': False, 'lines.linewidth': 1.2})
-BLUE, RED, GREY, GREEN = '#2a6fb0', '#c8502a', '#777777', '#3a8f4a'
+BLUE, RED, GREY, GREEN, ORANGE = '#2a6fb0', '#c8502a', '#777777', '#3a8f4a', '#ff8c1a'
 G1 = 1.3192
 def save(fig, name): fig.savefig(os.path.join(out, name)); plt.close(fig)
-
-# ---- SLM pattern: the same grating on both halves, a phase step theta on the right half
-ny, nx = 600, 800
-iy = np.arange(-ny // 2, ny - ny // 2); ix = np.arange(-nx // 2, nx - nx // 2)
-gx, gy = np.meshgrid(ix / nx, iy / ny)
-common = 2 * np.pi * (-168.21265822784812 * gx + -120.15189873417722 * gy)
-right = np.meshgrid(ix, iy)[0] >= 0
-fig, ax = plt.subplots(1, 3, figsize=(3.0, 1.1))
-for a, theta, name in zip(ax, (0, np.pi / 2, np.pi), ('0', r'\pi/2', r'\pi')):
-    gray = np.round(np.mod(common + theta * right, 2 * np.pi) / (2 * np.pi) * 196)
-    a.imshow(gray[282:318, 376:424], cmap='gray', vmin=0, vmax=196, interpolation='nearest')
-    a.axvline(23.5, color=RED, lw=0.8, ls='--'); a.set_xticks([]); a.set_yticks([]); a.grid(False)
-    a.set_title(rf'$\theta = {name}$', pad=2)
-save(fig, 'slm_pattern.png')
 
 # ---- ideal map: bifurcation diagram and Lyapunov exponent
 f = lambda x, g: np.cos(g * x)
@@ -56,49 +42,77 @@ if repo is None: sys.exit('no project root given: measured figures skipped')
 load = lambda p: sio.loadmat(p, squeeze_me=True, struct_as_record=False)
 R = load(os.path.join(repo, 'results/lab_run_2/lab2_analysis.mat'))['result']
 
-# ---- response: every (applied phase, next measured x) of the four runs on the cosine
-q, x = [], []
-for run in ('rA', 'eA', 'wA', 'wB'):
-    for p in sorted(glob.glob(os.path.join(repo, 'lab_runs', run, 'trajectories_g*.mat'))):
-        d = load(p)['data']
-        xs = d.x.reshape(d.x.shape[0], -1); first = np.atleast_1d(d.starts)[np.atleast_1d(d.startIndex) - 1]
-        q.append(np.vstack([first[None, :], d.b + d.g * xs[:-1]]).ravel()); x.append(xs.ravel())
-q, x = np.concatenate(q), np.concatenate(x); ok = ~np.isnan(x); q, x = q[ok], x[ok]
-qw = np.mod(q + np.pi, 2 * np.pi) - np.pi
-fig, a = plt.subplots(figsize=(3.3, 2.5)); t = np.linspace(-np.pi, np.pi, 300)
-a.plot(qw, x, '.', color=BLUE, ms=1.2, alpha=0.35, rasterized=True, label=f'{x.size} measured steps')
-a.plot(t, np.cos(t), color='k', lw=1, label=r'$\cos q$')
-a.set_xlabel('Phase $q$ put on the SLM (rad)'); a.set_ylabel('$x$ measured next'); a.set_xlim(-np.pi, np.pi)
-a.set_xticks([-np.pi, -np.pi / 2, 0, np.pi / 2, np.pi], [r'$-\pi$', r'$-\pi/2$', '0', r'$\pi/2$', r'$\pi$'])
-a.legend(loc='lower center', markerscale=5)
-save(fig, 'response.png')
+# ---- what is on the SLM and what the camera sees, for theta = 0 and pi
+ny, nx = 600, 800
+iy = np.arange(-ny // 2, ny - ny // 2); ix = np.arange(-nx // 2, nx - nx // 2)
+gx, gy = np.meshgrid(ix / nx, iy / ny)
+common = 2 * np.pi * (-168.21265822784812 * gx + -120.15189873417722 * gy)
+right = np.meshgrid(ix, iy)[0] >= 0
+P = load(os.path.join(repo, 'lab_runs/p1/preview.mat'))['preview']; roi = P.roi
+r0, c0 = roi.cropRows[0] - 1, roi.cropCols[0] - 1; cy, cx = np.argwhere(roi.roiMask).mean(0); h = 13
+rows, cols = slice(int(cy) - h, int(cy) + h + 1), slice(int(cx) - h, int(cx) + h + 1)
+fig, ax = plt.subplots(1, 5, figsize=(3.4, 1.05), gridspec_kw={'wspace': 0.08, 'width_ratios': [1, 1, 0.12, 1, 1]})
+ax[2].axis('off'); ax = ax[[0, 1, 3, 4]]
+for a, theta, name in zip(ax[:2], (0, np.pi), ('0', r'\pi')):
+    gray = np.round(np.mod(common + theta * right, 2 * np.pi) / (2 * np.pi) * 196)
+    a.imshow(gray[282:318, 382:418], cmap='gray', vmin=0, vmax=196, interpolation='nearest')
+    a.axvline(17.5, color=RED, lw=0.8, ls='--'); a.set_title(rf'$\theta = {name}$', pad=2)
+for a, k, name in zip(ax[2:], (0, 2), ('0', r'\pi')):
+    win = P.frames[r0:r0 + roi.roiMask.shape[0], c0:c0 + roi.roiMask.shape[1], k]
+    a.imshow(win[rows, cols], cmap='gray', vmin=0, vmax=2600, interpolation='nearest')
+    a.contour(roi.roiMask[rows, cols].astype(float), [0.5], colors=RED, linewidths=0.9)
+    a.set_title(rf'$\theta = {name}$', pad=2)
+for a in ax: a.set_xticks([]); a.set_yticks([]); a.grid(False)
+fig.text(0.31, 1.07, 'on the SLM', ha='center', fontsize=8); fig.text(0.72, 1.07, 'on the camera', ha='center', fontsize=8)
+save(fig, 'slm_camera.png')
+print('ROI pixels', int(roi.roiMask.sum()), 'signals at 0 and pi', P.signals[0], P.signals[2])
 
-# ---- gain sweep: measured and simulated bifurcation diagram, size of the attractor
-S = R.sweep; g = np.array([s.g for s in S])
-fig, ax = plt.subplots(1, 3, figsize=(6.1, 2.3), gridspec_kw={'wspace': 0.42, 'width_ratios': [1, 1, 1.2]})
-for a, field, title in zip(ax[:2], ('tail', 'simTail'), ('Measured, 61 gains', 'Ideal map + measured noise')):
-    for s in S: a.plot(np.full(80, s.g), getattr(s, field), '.', color='k', ms=1, alpha=0.6, rasterized=True)
-    a.axvline(G1, color=RED, lw=0.7, ls=':'); a.set_title(title); a.set_xlabel('Gain $g$'); a.set_ylim(-1.25, 1.25); a.set_xlim(0.95, 2.85)
-ax[0].set_ylabel('$x_n$')
-a = ax[2]; band = np.array([s.simStdBand for s in S])
-a.fill_between(g, band[:, 0], band[:, 1], color=BLUE, alpha=0.22, lw=0, label='noisy map, 95 % band')
-a.plot(g, [s.idealStd for s in S], color=GREY, lw=0.8, ls='--', label='ideal map')
-a.plot(g, [s.std for s in S], '.', color=RED, ms=4, label='measured')
-a.axvline(G1, color=RED, lw=0.7, ls=':'); a.set_title('Size of the attractor'); a.set_xlabel('Gain $g$'); a.set_ylabel('std of $x_n$')
-a.set_xlim(0.95, 2.85); a.set_ylim(0, 1.0); a.legend(loc='upper left')
+# ---- return maps at four gains: from a fixed point through period 2 to chaos
+def pairs(run, name, first):
+    d = load(os.path.join(repo, 'lab_runs', run, name))['data']; x = d.x.reshape(d.x.shape[0], -1)
+    return d.g, x[first:-1].ravel(), x[first + 1:].ravel()
+sets = [(pairs('eA', 'trajectories_g1p000.mat', 5), 'fixed point'), (pairs('wA', 'trajectories_g1p510.mat', 20), 'period 2'),
+        (pairs('eA', 'trajectories_g2p000.mat', 5), 'onset of chaos'), (pairs('rA', 'trajectories_g2p500.mat', 0), 'chaos')]
+fig, ax = plt.subplots(1, 4, figsize=(6.2, 1.9), sharey=True, gridspec_kw={'wspace': 0.1})
+t = np.linspace(-1.2, 1.2, 300)
+for a, ((g, x0, x1), name) in zip(ax, sets):
+    a.plot(t, t, color=GREY, lw=0.6, ls=':'); a.plot(t, np.cos(g * t), color='k', lw=0.9)
+    a.plot(x0, x1, '.', color=BLUE, ms=2.2, alpha=0.55, rasterized=True)
+    a.set_title(f'$g$ = {g:g}: {name}'); a.set_xlabel('$x_n$', labelpad=1); a.set_xlim(-1.2, 1.2); a.set_ylim(-1.2, 1.2); a.set_aspect('equal')
+    a.set_xticks([-1, 0, 1]); a.set_yticks([-1, 0, 1]); print('return map', g, x0.size, 'pairs')
+ax[0].set_ylabel('$x_{n+1}$', labelpad=1)
+save(fig, 'return_maps.png')
+
+# ---- gain sweep: ideal map, ideal map with the measured noise, measurement
+S = R.sweep
+fig, ax = plt.subplots(1, 3, figsize=(6.2, 1.95), sharey=True, gridspec_kw={'wspace': 0.07})
+for a, field, title in zip(ax, ('idealTail', 'simTail', 'tail'), ('Ideal map', 'Ideal map + measured noise', 'Measured')):
+    for q in S: a.plot(np.full(80, q.g), getattr(q, field), '.', color='k', ms=1.2, alpha=0.6, rasterized=True)
+    a.axvline(G1, color=RED, lw=0.7, ls=':'); a.set_title(title); a.set_xlabel('Gain $g$', labelpad=1); a.set_ylim(-1.25, 1.25); a.set_xlim(0.95, 2.85)
+for q in S: ax[1].plot(np.full(80, q.g), q.idealTail, '.', color=ORANGE, ms=1.1, zorder=5, rasterized=True)
+ax[1].plot([], [], '.', color=ORANGE, ms=5, label='ideal map'); ax[1].plot([], [], '.', color='k', ms=5, label='with noise')
+ax[1].legend(loc='lower left', handletextpad=0.1, borderpad=0.2, frameon=True, framealpha=0.85, edgecolor='none')
+ax[0].set_ylabel('$x_n$', labelpad=1)
 save(fig, 'sweep.png')
 
-# ---- replicas: 10 repeats of one start at g = 2.5, and the spread between repeats at the three gains
-fig, ax = plt.subplots(1, 2, figsize=(6.1, 2.35), gridspec_kw={'wspace': 0.28})
+# ---- replicas at g = 2.5, and the Lyapunov exponent at the three replica gains
+# Measured exponent: the local stretching ln|g sin(g x_n)| averaged over the measured states from step 3 on;
+# the error bar is a bootstrap over trajectories.
+fig, ax = plt.subplots(1, 2, figsize=(6.2, 2.1), gridspec_kw={'wspace': 0.26})
 r = R.replicas[2]; n = np.arange(r.x.shape[0])
 ax[0].plot(n, r.x[:, r.startIndex == 2], '.-', color=BLUE, lw=0.7, ms=3, alpha=0.6)
-ax[0].set_title(f'$g$ = {r.g}: the same start repeated 10 times'); ax[0].set_xlabel('Step $n$'); ax[0].set_ylabel('$x_n$')
-for r, c in zip(R.replicas, (GREEN, BLUE, RED)):
-    ax[1].fill_between(n, r.simBand[0], r.simBand[1], color=c, alpha=0.2, lw=0)
-    ax[1].semilogy(n, r.geo, 'o-', color=c, ms=3, label=f'$g$ = {r.g}')
-ax[1].fill_between([], [], [], color=GREY, alpha=0.3, lw=0, label='noisy map, 95 % band')
-ax[1].set_title('Spread between the repeats'); ax[1].set_xlabel('Step $n$'); ax[1].set_ylabel('std over 10 repeats')
-ax[1].set_ylim(0.02, 4); ax[1].set_yticks([0.03, 0.1, 0.3, 1], ['0.03', '0.1', '0.3', '1']); ax[1].legend(loc='upper left', ncol=2)
+ax[0].set_title(f'$g$ = {r.g}: the same start repeated 10 times'); ax[0].set_xlabel('Step $n$', labelpad=1); ax[0].set_ylabel('$x_n$', labelpad=1)
+a = ax[1]; a.plot(gs, lyap, color=GREY, lw=0.7, label='ideal map'); a.axhline(0, color='k', lw=0.6)
+a.fill_between(gs, 0, lyap, where=lyap > 0, color=RED, alpha=0.25, lw=0)
+rng = np.random.default_rng(451)
+for r, (tx, ty, ha, va) in zip(R.replicas, ((0.62, -1.45, 'left', 'bottom'), (1.32, 0.1, 'right', 'bottom'), (2.5, 0.68, 'center', 'bottom'))):
+    l = np.log(np.abs(r.g * np.sin(r.g * r.x[3:]))); m = l.mean()
+    sd = np.std([l[:, rng.integers(0, l.shape[1], l.shape[1])].mean() for _ in range(1000)])
+    a.errorbar(r.g, m, sd, fmt='o', color=RED, ms=4, lw=1, capsize=2, label='measured states' if r.g < 1 else None, zorder=5)
+    a.text(tx, ty, f'$g$ = {r.g}: ${m:+.2f}$', ha=ha, va=va, fontsize=7, color=RED)
+    print('lyapunov', r.g, 'measured states', round(m, 3), '+-', round(sd, 3), 'ideal', round(float(r.lyapunov), 3))
+a.set_xlim(0, 3); a.set_ylim(-2.2, 1.1); a.set_xlabel('Gain $g$', labelpad=1); a.set_ylabel(r'Lyapunov exponent $\lambda$', labelpad=1)
+a.set_title('Stretching per step, on average'); a.legend(loc='lower right')
 save(fig, 'replicas.png')
 
 # ---- fixed point: correlation of the residual, and the multiplier by four estimators
