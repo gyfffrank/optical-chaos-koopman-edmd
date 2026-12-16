@@ -6,8 +6,7 @@ with b = 0, exposure 200 us, settling time 0.05 s.
 
 Numbers are in `results/lab_run_1/lab_analysis_summary.txt`. The analysis is
 `matlab -batch "setupProject(); run_lab_analysis();"`. It reads the measurement
-files `lab_runs/fA/*.mat` and `lab_runs/fB/*.mat`, which are not part of this
-repository; without them the script stops with an error.
+files `lab_runs/fA/*.mat` and `lab_runs/fB/*.mat`.
 
 ## Summary
 

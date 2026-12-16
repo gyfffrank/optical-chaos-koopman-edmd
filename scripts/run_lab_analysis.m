@@ -3,8 +3,7 @@ function result = run_lab_analysis(cfg, runNames, outName)
 %   run_lab_analysis()                         % lab_runs/fA and fB -> results/lab_run_1
 %   run_lab_analysis(cfg,{'fA','fB'},'lab_run_1')
 % Reads only: measured_feedback_g*.mat and measured_calibration_after.mat of
-% each run folder; these measurement files are not kept in the repository, and
-% the script stops if they are missing. Writes figures, lab_analysis.mat and lab_analysis_summary.txt
+% each run folder. Writes figures, lab_analysis.mat and lab_analysis_summary.txt
 % under results/<outName>. No hardware is touched.
 %
 % In the loop the next phase is computed from the measured x_n, so the pair

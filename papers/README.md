@@ -24,24 +24,23 @@ draws the figures made for that document.
   `python3 make_figures.py`.
 - `phys451-english-report/make_figures.py <project root>` draws the SLM pattern
   and the ideal-map figures from numpy alone. Its phase-scan figure reads
-  `lab_runs/fA/measured_calibration.mat`, a measurement file that is not part
-  of this repository; without it the script stops at that figure.
+  `lab_runs/fA/measured_calibration.mat`.
 - The figures named `lab_*.png` in both folders are copies of
-  `results/lab_run_1/`, drawn by `scripts/run_lab_analysis.m`. That script also
-  needs the measurement files.
+  `results/lab_run_1/`, drawn by `scripts/run_lab_analysis.m` from the
+  measurement files in `lab_runs/fA` and `lab_runs/fB`.
 - `phys451-slides/make_figures.py <project root>` draws the ideal-map
   figure from numpy alone. The other figures read the analysis output of the
-  second bench run and its trajectory and preview files, which are not part of
-  this repository; without a project root the script stops after the first.
+  second bench run (`results/lab_run_2/lab2_analysis.mat`) and its trajectory
+  and preview files under `lab_runs/`; without a project root the script stops
+  after the first.
 
 - `phys451-final-report/code/programs/` holds three MATLAB programs,
   `ideal_map`, `fourier_model` and `edmd_study`. Each prints the simulated
   numbers of one section of the report (4.1 to 4.3) and saves the arrays behind
   its figure; `code/helpers/` holds the functions they call. The script that
-  drew the eight figures is not in this folder, and the figures of the bench
-  section were drawn from measurement files that are not part of this
-  repository.
+  drew the eight figures is not in this folder. The numbers of the bench
+  section (4.4) come from `scripts/run_lab_analysis_2.m`.
 
-The measurement files of the bench run (`.mat`, `.csv`, full camera frames) are
-not in this repository. The PNG files under `lab_runs/` are the plots the bench
-scripts saved next to them.
+The measurement files of both bench runs are under `lab_runs/`; see
+`lab_runs/README.md` for what each folder holds. Full camera frames of every
+loop step were not saved.

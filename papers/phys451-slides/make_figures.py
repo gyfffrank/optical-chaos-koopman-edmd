@@ -48,7 +48,7 @@ iy = np.arange(-ny // 2, ny - ny // 2); ix = np.arange(-nx // 2, nx - nx // 2)
 gx, gy = np.meshgrid(ix / nx, iy / ny)
 common = 2 * np.pi * (-168.21265822784812 * gx + -120.15189873417722 * gy)
 right = np.meshgrid(ix, iy)[0] >= 0
-P = load(os.path.join(repo, 'lab_runs/p1/preview.mat'))['preview']; roi = P.roi
+P = load(os.path.join(repo, 'lab_runs/run2_p1/preview.mat'))['preview']; roi = P.roi
 r0, c0 = roi.cropRows[0] - 1, roi.cropCols[0] - 1; cy, cx = np.argwhere(roi.roiMask).mean(0); h = 13
 rows, cols = slice(int(cy) - h, int(cy) + h + 1), slice(int(cx) - h, int(cx) + h + 1)
 fig, ax = plt.subplots(1, 5, figsize=(3.4, 1.05), gridspec_kw={'wspace': 0.08, 'width_ratios': [1, 1, 0.12, 1, 1]})
