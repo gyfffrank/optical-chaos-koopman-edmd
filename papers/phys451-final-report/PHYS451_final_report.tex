@@ -1,0 +1,286 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor,caption,setspace,listings,tikz}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{arrows.meta}
+\definecolor{accent}{HTML}{2A6FB0}
+\definecolor{warm}{HTML}{C8502A}
+\captionsetup{font={small,stretch=1.0},labelfont=bf}
+\newcommand{\tocheck}[1]{\textcolor{red}{[CHECK: #1]}}
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,keepspaces=true,
+  frame=single,framerule=0.3pt,rulecolor=\color{black!40},commentstyle=\color{black!55},showstringspaces=false}
+\lstdefinestyle{matlab}{language=Matlab}
+\newcommand{\code}[1]{\subsubsection*{\texttt{\detokenize{#1}}}\lstinputlisting[style=matlab]{code/#1}}
+\hypersetup{pdftitle={Nonlinear Optical Feedback and Koopman Analysis},pdfauthor={Oscar Jaroker, Yufeng Gu}}
+
+\begin{document}
+\begin{center}
+{\small PHYS 451: Computational Mechanics \quad Final Project Report}\par\vspace{6pt}
+{\Large\bfseries Nonlinear Optical Feedback and Koopman Analysis:\\[2pt] Simulation and a Bench Test of the Cosine Map}\par\vspace{8pt}
+Oscar Jaroker and Yufeng Gu\par\vspace{2pt}
+December 17, 2026
+\end{center}
+
+\begin{abstract}
+\noindent A spatial light modulator, a lens, a camera and a computer form a feedback loop in which every optical element is linear, yet the brightness the camera records can change from frame to frame without ever repeating. We modeled the loop as the one-dimensional map $x_{n+1}=\cos(g\,x_n)$ and studied it in MATLAB in three ways. Iterating the map over 2001 gains gave its bifurcation diagram and Lyapunov exponent, with the first period doubling at $g_1=1.3192$ and chaos from $g\approx1.98$. A Fourier-optics simulation of the lens showed that the cosine response is exact for any finite camera region, to $2\times10^{-15}$. Extended dynamic mode decomposition (EDMD), a data-driven approximation of the Koopman operator, reproduced the map to $10^{-8}$ in one step and recovered periodic orbits as roots of unity, but lost a chaotic trajectory within about ten steps. We then ran the loop on a laboratory bench for 11\,640 steps. The measured response is a cosine of amplitude $0.9998\pm0.0010$, and the measured bifurcation diagram follows the map once the measured noise, 0.057 per step, is fed back into it.
+\end{abstract}
+
+\doublespacing
+
+\section{Introduction}
+
+Light passing through a lens obeys a linear wave equation, and a camera that adds up pixel values is a linear detector. A loop built from only these parts should therefore be easy to predict. Yet when a computer reads the brightness of one focal spot, multiplies it by a constant, and writes the result back as a phase on a spatial light modulator (SLM), a programmable liquid-crystal screen that delays light pixel by pixel, the brightness of the next frame can depend on the previous one so strongly that the sequence never settles. The nonlinearity does not come from any material. It comes from interference: the brightness of two overlapping beams is the cosine of their phase difference, and the cosine folds its argument back into a bounded interval.
+
+This kind of system has a long history in physics. May showed in 1976 that a first-order difference equation as simple as the logistic map already contains fixed points, cycles of every period, and chaos \cite{may}, and Feigenbaum found that the way period doublings accumulate is the same for a whole class of such maps \cite{feigenbaum}. Optics entered three years later. Ikeda predicted that light transmitted by a ring cavity with a nonlinear medium becomes unstable and turbulent \cite{ikeda}, and Gibbs and co-workers observed periodic oscillations and chaos in a hybrid device, in which the feedback is electronic rather than optical \cite{gibbs}. Our loop is a hybrid device of the same kind with the feedback done in software. It is also a single element of the SLM and camera arrays that Hagerstrom and co-workers used to observe chimera states in coupled-map lattices \cite{hagerstrom}, the experiment that motivated this project.
+
+The second half of the project asks how such a system should be described. A nonlinear map acts on a state, but the Koopman operator, introduced in 1931 \cite{koopman}, acts on functions of the state and is linear, at the price of being infinite-dimensional. Mezi\'c showed that its eigenvalues and eigenfunctions organize the dynamics on an attractor \cite{mezic}, and Williams, Kevrekidis and Rowley gave a practical recipe, extended dynamic mode decomposition (EDMD), for estimating a finite piece of it from data alone \cite{williams}. For a physicist this is attractive because it promises a linear model, with eigenvalues that can be read like a spectrum, for a system whose equations may not be known. The cosine map is a good place to test that promise, because here the equations are known exactly and the regime can be changed from a fixed point to chaos with one parameter.
+
+This paper asks three questions. First, what does the ideal map do as the feedback gain increases, and where exactly does it change behavior? Second, does a model of the real optics, with a finite beam, a lens and a finite camera region, still give that map? Third, how much of the dynamics can a finite linear model capture in each regime? Our proposal limited the project to computation and left the hardware as a later extension. A bench became available in December, so we also report one day of measurements, taken on 8 December 2026, and compare them with the simulations.
+
+\section{The system and its equations of motion}
+
+Figure~\ref{fig:setup} shows the loop. A laser beam illuminates an SLM whose screen is divided into two halves. Both halves display the same blazed grating, a sawtooth phase ramp that steers the light into the first diffraction order, and the second half adds a uniform phase $\theta$. Two lenses relay the SLM plane in a $4f$ arrangement, in which the lenses stand two focal lengths apart. An iris at their common focus passes the first order and blocks the rest of the light diffracted by the grating. A third lens, the Fourier lens, then brings the light from the two halves to the same focal spot, where the two fields interfere, and a camera at the focus records the spot. The signal $S$ is the sum of the camera counts inside a small region of interest (ROI) at the center of the spot. Because the two fields are fixed and only their relative phase changes,
+\begin{equation}
+S(\theta)=A+B\cos(\theta+\delta), \label{eq:fringe}
+\end{equation}
+where $A$ is the mean level, $B>0$ the fringe amplitude, and $\delta$ a fixed phase offset set by the optics. A calibration scan measures these three numbers, and the normalized signal $x=(S-A)/B$ then lies between $-1$ and $1$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.95,transform shape,font=\footnotesize,>={Stealth[length=1.8mm]}]
+\coordinate (su) at (5.52,2.05); \coordinate (sl) at (5.60,1.47); \coordinate (cam) at (0.78,0.24);
+\fill[red,opacity=0.22] (0.62,2.16) -- (su) -- (sl) -- (0.62,2.04) -- cycle;
+\begin{scope}[shift={(5.56,1.76)},rotate=197.6]
+\fill[red,opacity=0.22] (0,0.3) -- (0.9,0.3) -- (1.7,0) -- (0.9,-0.3) -- (0,-0.3) -- cycle;
+\fill[red,opacity=0.22] (1.7,0) -- (2.5,0.3) -- (3.6,0.3) -- (5.0,0) -- (3.6,-0.3) -- (2.5,-0.3) -- cycle;
+\foreach \d in {0.9,2.5,3.6} \draw[thick,fill=accent!15] (\d,0) ellipse (0.075 and 0.46);
+\draw[line width=1.3pt] (1.7,0.07) -- (1.7,0.4) (1.7,-0.07) -- (1.7,-0.4);
+\end{scope}
+\node[draw,thick,fill=black!6,minimum width=11mm,minimum height=5mm] at (0.05,2.1) {laser};
+\begin{scope}[shift={(5.62,1.76)},rotate=8]
+\fill[black!22] (-0.09,0) rectangle (0.09,0.6);
+\fill[warm!60] (-0.09,-0.6) rectangle (0.09,0);
+\draw[thick] (-0.09,-0.6) rectangle (0.09,0.6);
+\end{scope}
+\node[above] at (5.55,2.42) {SLM};
+\node[right] at (5.72,2.08) {reference};
+\node[right,warm] at (5.80,1.46) {$+\theta$};
+\node[below] at (4.05,0.72) {$4f$ relay};
+\node[above] at (3.74,1.6) {iris};
+\node[below] at (2.72,0.24) {Fourier lens};
+\node[draw,thick,fill=black!6,minimum width=4.5mm,minimum height=8mm,rotate=17.5] (c) at (0.55,0.17) {};
+\node[above] at (0.5,0.62) {camera};
+\node[draw=accent,thick,rounded corners=2pt,inner sep=3pt] (pc) at (3.1,-0.62) {computer:\ \ $\theta_{n+1}=g\,x_n-\delta$};
+\draw[->,thick,accent] (0.42,-0.3) |- (pc.west);
+\node[accent,left] at (0.40,-0.52) {signal $S$};
+\draw[->,thick,accent] (pc.east) -| (5.72,1.1);
+\node[accent,right] at (5.74,0.2) {phase $\theta$};
+\end{tikzpicture}\hspace{6mm}
+\raisebox{5mm}{\includegraphics[width=0.45\textwidth]{figures/slm_camera.png}}
+\caption{Left: the feedback loop (schematic, not to scale). Two lenses relay the SLM plane, with an iris at their common focus, and a third, the Fourier lens, focuses the light on the camera. Right: a $36\times36$-pixel detail of the SLM image across the boundary between the two halves (dashed line), and the focal spot recorded on the bench with the ROI outlined, for $\theta=0$ and $\theta=\pi$. The phase step shifts the stripes of one half and turns the bright spot dark.}
+\label{fig:setup}
+\end{figure}
+
+The computer closes the loop. After frame $n$ it sets the phase of the next frame to $\theta_{n+1}=b+g\,x_n-\delta$, where $g$ is the feedback gain and $b$ a phase bias. Substituting into Eq.~\eqref{eq:fringe} gives the equation of motion,
+\begin{equation}
+x_{n+1}=f(x_n)=\cos(b+g\,x_n). \label{eq:map}
+\end{equation}
+The state of the system is one number per frame, and time is discrete: it counts frames. We used $b=0$ throughout.
+
+Two analytic results guide the numerics. A fixed point $x^*=\cos(g\,x^*)$ is stable when the multiplier $f'(x^*)=-g\sin(g\,x^*)$ has modulus below one, because a small deviation is multiplied by $f'(x^*)$ at each step. The fixed point loses stability when the multiplier reaches $-1$. Writing $q=g\,x^*$, the two conditions $q=g\cos q$ and $g\sin q=1$ combine into
+\begin{equation}
+q\tan q=1,\qquad g_1=\frac{q}{\cos q}, \label{eq:flip}
+\end{equation}
+which has one root in $(0,\pi/2)$. Beyond $g_1$ the state alternates between two values. More generally, the Lyapunov exponent
+\begin{equation}
+\lambda=\lim_{N\to\infty}\frac1N\sum_{n=1}^{N}\ln\bigl|g\sin(g\,x_n)\bigr| \label{eq:lyap}
+\end{equation}
+is the average logarithmic stretching along an orbit. Two nearby states separate as $e^{\lambda n}$, so $\lambda>0$ is the quantitative mark of chaos and $\lambda<0$ of a stable cycle.
+
+\section{Numerical methods}
+
+All computations were done in MATLAB with core functions only. Each part carries a check with a known answer: the root of Eq.~\eqref{eq:flip} for the gain sweep, conservation of power for the optical model, and the roots of unity of a periodic orbit for EDMD. The code is in the appendix.
+
+\textit{Iterating the map.} Equation~\eqref{eq:map} needs no integrator: one step is one evaluation of a cosine, exact to rounding. The numerical choices lie in what is discarded and how long the averages run. For each of 2001 gains between 0 and 4 we discarded 3000 steps as a transient and kept 2048 states, from three different initial values so that coexisting attractors would show up as a disagreement. A period $p$ was assigned when the orbit repeated over eight full cycles to within $10^{-8}$, for $p$ up to 32. We estimated $\lambda$ by averaging $\ln|f'(x_n)|$ over the kept states, as in Eq.~\eqref{eq:lyap}. The alternative, following two nearby trajectories and renormalizing their distance \cite{wolf}, is needed when only a time series is available. Here the derivative is known in closed form, so the direct average is simpler, has no free parameter, and converges as $N^{-1/2}$. Double precision limits how long a single chaotic trajectory can be trusted: an error of $10^{-16}$ growing as $e^{0.5n}$ reaches order one after about 74 steps. Individual long trajectories are therefore not reproducible in detail between machines, but the averages we report are.
+
+\textit{The first bifurcation.} We solved Eq.~\eqref{eq:flip} with \texttt{fzero}, a bracketing method that combines bisection with secant and inverse quadratic steps. A bracketing method was chosen because $q\tan q-1$ is monotonic on $(0,\pi/2)$ and diverges at the right end, where Newton's method can leave the interval.
+
+\textit{Fourier optics.} In the paraxial approximation the field in the focal plane of a lens is the Fourier transform of the field in front of it \cite{goodman}. We sampled the SLM plane on a $96\times128$ grid with a 12.5~$\mu$m pitch, and used a Gaussian beam of 0.45~mm waist. The grid and the waist are illustrative and are not those of the bench. The wavelength, 632.8~nm, and the focal length, 500~mm, are those of the bench, but they only set the scale of the focal plane and enter none of the results below. The focal field is then one fast Fourier transform, which costs $O(N\log N)$ operations instead of the $O(N^2)$ of a direct sum. We normalized the transform to be unitary, so that the total power in the focal plane must equal the power on the SLM. This turns Parseval's theorem into a test of the code. The signal is the sum of the intensity over a $3\times3$ ROI. The ROI has to be finite: summed over the whole plane the signal equals the input power and cannot depend on $\theta$.
+
+\textit{Calibration.} Equation~\eqref{eq:fringe} is nonlinear in $B$ and $\delta$, but $S=A+C\cos\theta+D\sin\theta$ with $B=\sqrt{C^2+D^2}$ and $\delta=\operatorname{atan2}(-D,C)$ is the same model and is linear in $(A,C,D)$. We therefore fitted it by linear least squares, which needs no starting guess and has a unique solution. With phases spread evenly over a full cycle the three columns are nearly orthogonal, and the condition number of the fit is 1.4.
+
+\textit{Noise.} A real camera adds noise to every $x_n$, and because the measured value is fed back, the noise changes the future of the orbit and not only its record. We modeled this as $x_{n+1}=\cos(g\,x_n)+\sigma\xi_n$ with independent Gaussian $\xi_n$. No closed form exists for the statistics of this map, so each comparison with the bench uses a Monte Carlo simulation of the same design, with the same starts, lengths and measured $\sigma$, repeated 1000 or 2000 times to give a 95\,\% band. Error bars on measured quantities are bootstrap standard deviations over trajectories.
+
+\textit{EDMD.} We chose a dictionary of $N=13$ observables, the Chebyshev polynomials $T_0,\dots,T_{12}$, and collected them in a row vector $\Psi(x)$. Given $M$ pairs $(x_m,y_m)$ with $y_m=f(x_m)$, EDMD seeks the $N\times N$ matrix $K$ that advances every observable by one step in the least-squares sense \cite{williams},
+\begin{equation}
+K=\arg\min_K\ \tfrac1M\lVert\Psi_XK-\Psi_Y\rVert_F^2+\rho\lVert K\rVert_F^2,
+\end{equation}
+where the rows of $\Psi_X$ and $\Psi_Y$ are $\Psi(x_m)$ and $\Psi(y_m)$ and $\rho=10^{-10}$. We solved this with a singular value decomposition of $\Psi_X$ rather than the normal equations, because forming $\Psi_X^{\mathsf T}\Psi_X$ squares the condition number. The dictionary was chosen for the same reason. Chebyshev polynomials are nearly orthogonal on $[-1,1]$, and with them the condition number of $\Psi_X$ was between 57 and 151, against $6\times10^4$ to $3\times10^5$ for the monomials $1,x,\dots,x^{12}$. A forecast $h$ steps ahead is $\Psi(x_0)K^h$ projected on $T_1(x)=x$. We did not re-evaluate the dictionary on the predicted state at each step, since that would be a nonlinear predictor and the question is what the linear one can do. The eigenvalues $\mu$ of $K$ have a direct reading: an orbit of period $p$ should give the $p$-th roots of unity, and a stable fixed point should give the powers of its multiplier. Each model was trained on 24 trajectories of 80 steps, 1920 pairs including transients, and tested on 19 trajectories from other initial values. A linear model in $x$ alone served as the baseline.
+
+\section{Results}
+
+\subsection{The ideal map}
+
+\begin{figure}[t]
+\centering\includegraphics[width=0.92\textwidth]{figures/ideal_map.png}
+\caption{The ideal map $x_{n+1}=\cos(g\,x_n)$. Top: 256 states at each of 2001 gains after a 3000-step transient. Bottom: Lyapunov exponent; shading marks $\lambda>0$.}
+\label{fig:ideal}
+\end{figure}
+
+Figure~\ref{fig:ideal} shows the long-time states and the Lyapunov exponent as functions of the gain. For small $g$ every initial value converges to the one fixed point. Solving Eq.~\eqref{eq:flip} gave $g_1=1.3191565049$, where $x^*=0.6522$, and the first gain of the sweep with a detected period of two is $1.320$, the grid point just above it. Period 4 first appears at $g=1.826$, period 8 at 1.944, and period 16 at 1.968, each interval several times shorter than the one before, as Feigenbaum's scaling requires. The exponent is first positive at $g=1.976$.
+
+Table~\ref{tab:regimes} lists the regimes we used later. At $g=2.5$ the exponent is $+0.494$ per step: an error grows by a factor of 1.64 at each step, and an initial uncertainty of $10^{-6}$ reaches order one after about 28 steps. The chaotic range is not uniform. Between $g=2.0$ and 2.97, 12\,\% of the gains on our grid have $\lambda<0$, and the widest of these windows, from 2.308 to 2.380, begins with a period-3 orbit. Two deep minima of $\lambda$ have a simple origin. At $g=\pi/2$ the period-2 orbit is exactly $\{0,1\}$, and at $g=\pi$ the fixed point is exactly $-1$. In both cases the orbit passes through an extremum of the cosine, where the derivative vanishes. Above $g=2.97$ the chaotic band ends abruptly and the orbit falls onto the fixed point near $-1$.
+
+\begin{table}[t]
+\centering\small
+\caption{Regimes of the ideal map: 3000 steps discarded, 4096 kept.}
+\label{tab:regimes}
+\begin{tabular}{cll}
+\toprule
+Gain $g$ & Orbit & $\lambda$ per step\\
+\midrule
+0.5 & fixed point, $x^*=0.900$ & $-1.525$\\
+1.0 & fixed point, $x^*=0.739$ & $-0.395$\\
+1.4 & period 2 & $-0.200$\\
+1.9 & period 4 & $-0.379$\\
+2.0 & no period found & $+0.156$\\
+2.5 & no period found & $+0.494$\\
+2.6 & period 4 (window) & $-0.111$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The optical model}
+
+\begin{figure}[t]
+\centering\includegraphics[width=0.95\textwidth]{figures/fourier.png}
+\caption{Fourier-optics model. Left: the central $13\times13$ samples of the focal plane for three phase steps, with the $3\times3$ ROI outlined. Right: the ROI signal against $\theta$ and the least-squares fit.}
+\label{fig:fourier}
+\end{figure}
+
+The second question was whether the optics really deliver Eq.~\eqref{eq:fringe}. In the simulation the focal spot changes shape with $\theta$, from one bright peak at $\theta=0$ to two lobes with a dark center at $\theta=\pi$ (Figure~\ref{fig:fourier}), and it was not obvious to us that a sum over nine samples of such a pattern would be a pure sinusoid. It is. The fit left a residual of $4\times10^{-13}$ on a signal of about 1500, a relative error of $9\times10^{-16}$, and the map built from the calibrated optical model differs from $\cos(g\,x)$ by at most $2.2\times10^{-15}$. The transform conserved power to $4.3\times10^{-15}$.
+
+The reason is algebraic. If $E_1$ and $E_2$ are the focal fields of the two halves, the intensity at any point is $|E_1+e^{i\theta}E_2|^2=|E_1|^2+|E_2|^2+2\operatorname{Re}(e^{i\theta}E_1^*E_2)$, and a sum of such terms over any set of pixels is a constant plus one sinusoid in $\theta$. The beam shape, the ROI and any static aberration change $A$, $B$ and $\delta$ but not the form. The calibration absorbs them, and the cosine map survives as long as the contrast is not zero.
+
+The geometry does matter for noise. With independent read noise on every pixel, the noise in $x$ scales as $\sqrt{N_{\mathrm{ROI}}}/B$. A single-sample ROI gave a visibility $B/A$ of 0.9995, the $3\times3$ ROI gave 0.305, a $5\times5$ ROI 0.142, and an $11\times11$ ROI 0.055. The last has a noise sensitivity 16 times that of the $3\times3$ case. A larger ROI collects more light but averages the bright center with the dark lobes that carry the opposite sign, so the fringe amplitude falls while the noise grows.
+
+\subsection{EDMD on simulated data}
+
+\begin{figure}[t]
+\centering\includegraphics[width=0.95\textwidth]{figures/edmd_sim.png}
+\caption{EDMD with 13 Chebyshev observables on simulated data. Left and center: eigenvalues of $K$ in the complex plane, with the unit circle dotted. Right: forecast error on 19 held-out trajectories against the number of steps ahead.}
+\label{fig:edmdsim}
+\end{figure}
+
+One step ahead, the 13-dimensional linear model reproduced the map on held-out trajectories with an rms error between $2\times10^{-9}$ and $8\times10^{-9}$ at all four gains. The linear baseline had errors between 0.66 and 1.11, since a multiple of $x$ cannot represent a cosine.
+
+The eigenvalues behaved as expected where the orbit is periodic. When the model was trained on the attractor alone, the data matrix had rank 1, 2 and 4 at $g=0.5$, 1.4 and 1.9, the number of distinct points on the orbit, and the nonzero eigenvalues agreed with the roots of unity to $6\times10^{-11}$ (Figure~\ref{fig:edmdsim}, left). In the chaotic regime at $g=2.0$ the data had full rank and the eigenvalues spread over the unit disk. We do not interpret these as Koopman eigenvalues of the chaotic system. They changed when we changed the degree of the dictionary or the amount of data.
+
+Longer forecasts separated the regimes (Figure~\ref{fig:edmdsim}, right). At $g=0.5$ the error fell to $10^{-11}$ and stayed there, because every trajectory ends on the same fixed point. At $g=2.0$ it reached 0.35 after ten steps, against a spread of 0.54 in the data, so the forecast had lost most of its value. That much follows from the Lyapunov exponent. The periodic cases were more instructive. At $g=1.9$, where the orbit has period 4 and is stable, the error was already 0.20 after ten steps, and at $g=1.4$ it grew slowly to 0.097 after sixty. The cause is that the dictionary is not closed under the map: $T_k(\cos(g\,x))$ is not a polynomial of degree 12, so each multiplication by $K$ discards a small remainder, and the remainders accumulate. A fit that includes transients also need not place the eigenvalues of a periodic orbit exactly on the unit circle, and an eigenvalue of modulus slightly below one forgets the phase of the cycle over many steps. Raising the degree did not cure this. At $g=2.0$ the one-step error fell from $3\times10^{-3}$ at degree 4 to $2\times10^{-9}$ at degree 12, but at degree 30 the condition number reached $2\times10^{8}$ and the ten-step error rose from 0.35 to 81.
+
+\subsection{The bench}
+
+The bench follows Figure~\ref{fig:setup}, in the order SLM, $4f$ relay with an iris at its focus, Fourier lens, camera. The source is a helium-neon laser (Newport) at 632.8~nm. All three lenses are thin lenses with a focal length of 500~mm. The SLM is a reflective liquid-crystal panel of $800\times600$ pixels with a 20~$\mu$m pitch, driven with 8-bit images in which gray levels 0 to 196 span one wave at the laser wavelength, and the camera is a Thorlabs LP126CU read out at 12 bits. The software that drives the SLM and the camera and runs the loop was written by one of us (Y.G.). The ROI held 29 pixels in the first runs. One loop step, including settling of the liquid crystal and one exposure, took 0.885~s. On 8 December 2026 we recorded 11\,640 steps: gain sweeps of 120 steps at each of 61 gains from 1.00 to 2.80; 24 different starts of 40 steps at $g=1.0$ and 2.0; and, at $g=0.5$, 1.4 and 2.5, eight starts each repeated ten times for ten steps. A phase scan of 49 phases with three frames each preceded every group of trajectories and gave $A\approx23\,000$ counts and $B\approx10\,800$ counts, a visibility of 0.47 to 0.52. No frame was discarded.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\textwidth]{figures/return_maps.png}
+\caption{Measured return maps at four gains (points) with $\cos(g\,x)$ drawn without any fitted parameter (line). The dotted diagonal marks $x_{n+1}=x_n$.}
+\label{fig:return}
+\end{figure}
+
+The first test is whether the bench executes Eq.~\eqref{eq:map}. Fitting $a+c\cos q-s\sin q$ to all 11\,640 pairs of applied phase $q$ and next measured $x$ gave $c=0.9998\pm0.0010$, $s=-0.0023\pm0.0009$ and $a=0.0095\pm0.0008$, with an rms residual of 0.057. The response is the ideal cosine to one part in a thousand, with a small offset. Figure~\ref{fig:return} shows what this means for the dynamics. In a return map a deterministic rule puts every point on one curve, whereas noise alone would fill the plane. The measured points lie on the cosine at each gain, in a tight cluster at the fixed point for $g=1.0$, in two clusters at $g=1.51$, and along the whole curve at $g=2.5$.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\textwidth]{figures/sweep.png}
+\caption{Bifurcation diagram at 61 gains, steps 40 to 119 of each trajectory. Left: ideal map. Center: ideal map with Gaussian noise of the measured size added at every step (black), over the ideal map (orange). Right: measured. The dotted line marks $g_1$.}
+\label{fig:sweep}
+\end{figure}
+
+Figure~\ref{fig:sweep} compares the measured bifurcation diagram with the ideal one. The overall shape agrees, but the measured diagram has no sharp fork. The branch begins to widen near $g=1.2$, below $g_1$, and the periodic windows above $g=2$ are absent. Both differences are reproduced by the ideal map with the measured noise fed back (center panel). Close to $g_1$ the multiplier approaches $-1$, so the fixed point barely contracts and the noise accumulates over many steps. This is the smoothing of a period-doubling cascade by fluctuations that Crutchfield, Farmer and Huberman described \cite{crutchfield}. Quantitatively, the standard deviation of the measured states lies inside the 95\,\% band of the noisy map at 50 of the 61 gains, where 58 would be expected if the model were exact, and the correlation between successive states at 54. The misses are small, about 0.03 or less, and scattered, but there are more of them than chance allows. We return to this below.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\textwidth]{figures/replicas.png}
+\caption{Left: one start at $g=2.5$ repeated ten times on the bench. Right: Lyapunov exponent of the ideal map (gray line, shaded where positive) and the average of $\ln|g\sin(g\,x_n)|$ over the measured states at the three replica gains (points with bootstrap error bars).}
+\label{fig:replicas}
+\end{figure}
+
+Chaos means more than an irregular sequence: nearby states must separate exponentially. The replica runs test this directly, since ten repeats of the same start differ only by noise. At $g=2.5$ the spread between repeats grew as 0.043, 0.086, 0.163, 0.306 and 0.432 over the first five steps and then saturated near 0.6, the size of the attractor (Figure~\ref{fig:replicas}, left). With the noise of one step removed, the spread was stretched by a factor of 1.75 per step on average, against 1.58 for the ideal map along the same starts. With ten repeats a single spread is uncertain by about 25\,\%, so the two agree. At $g=0.5$ the spread stayed at the noise level, 0.05, for all ten steps. Averaging the local stretching over the measured states gave $\lambda=-1.524\pm0.002$, $-0.135\pm0.018$ and $+0.473\pm0.024$ at the three gains, against $-1.525$, $-0.200$ and $+0.497$ for the ideal map (Figure~\ref{fig:replicas}, right). This estimate uses the derivative of the ideal map, so it shows that the measured states visit the map as the ideal orbit does. It is not an independent measurement of the exponent of the bench. The difference at $g=1.4$ is real and expected: noise keeps the state off the period-2 orbit, where the map contracts less.
+
+\begin{figure}[t]
+\centering\includegraphics[width=0.95\textwidth]{figures/edmd.png}
+\caption{EDMD trained on two measured trajectories in three and tested on the third: rms forecast error against the number of steps ahead.}
+\label{fig:edmdlab}
+\end{figure}
+
+Finally we fitted EDMD to the measured trajectories, training on two in three and testing on the rest, with $x$ divided by 1.2 so that noisy values above one stay inside the range of the dictionary. One step ahead the error was 0.049 to 0.060 at $g=1.0$, 2.0 and 2.5, the noise of a single step, and at every horizon the model learned from data did as well as iterating the known map from the measured start (Figure~\ref{fig:edmdlab}). At $g=2.5$ both reached the spread of the data, 0.61, after four steps, as the replica runs require. Past that point EDMD had the smaller error, because a linear model with eigenvalues inside the unit circle relaxes to the mean, while the ideal map keeps a definite and wrong value. In the two chaotic cases the linear baseline had an error of 0.28 and 0.53 already at one step.
+
+Two findings limit these conclusions. At $g=1.0$ the multiplier of the fixed point, estimated as the slope of $x_{n+1}$ against $x_n$, was $-0.60\pm0.03$, flatter than the ideal $-0.674$ by more than twice its uncertainty, and the leading EDMD eigenvalue, $-0.60$, shows the same bias. We traced part of this to the noise, which is not white: about 9\,\% of its variance is a slow component with a correlation time near 118 steps, or 104~s. An estimator built from the covariances at lags 0, 1 and 2, in which a slow baseline cancels, gave $-0.650\pm0.032$, consistent with the ideal value. The slow component probably also accounts for the excess of misses in the gain sweep, but we did not identify its physical cause, and we cannot say whether it explains the whole discrepancy.
+
+\section{Conclusions}
+
+The three questions have the following answers. First, the ideal map $x_{n+1}=\cos(g\,x_n)$ leaves its fixed point at $g_1=1.3192$, passes through a period-doubling cascade, and is chaotic from $g\approx1.98$ to 2.97 except in periodic windows, with a Lyapunov exponent that reaches $+0.5$ per step. Second, the optics do not alter this map. A Fourier model with a finite beam and a finite camera region gives the cosine to rounding error, because two fixed fields with one relative phase can give nothing else. What the geometry controls is the fringe amplitude and therefore the noise. Third, a linear model with 13 observables learns the map to $10^{-8}$ in one step and recovers periodic orbits as roots of unity, but its forecasts degrade with every multiplication by $K$, quickly in the chaotic regime and slowly even on a stable cycle. A finite piece of the Koopman operator is a good local description and a poor long-range one.
+
+The bench agreed with the simulations in the respects we could test. The response is a cosine of amplitude $0.9998\pm0.0010$, the return maps lie on the predicted curve, repeated starts separate at the predicted rate, and the measured bifurcation diagram is that of the map with the measured noise fed back. The noise, 0.057 per step, is what limits the experiment. It hides the period-4 orbit and the periodic windows, and it makes any forecast useless after about four steps at $g=2.5$. With noise in the loop the object under study is a random map, and the sharp distinction between a stable window and chaos that Figure~\ref{fig:ideal} draws is no longer available from the data.
+
+Several things remain open. We did not find the source of the slow noise component, and the bench results come from a single day. The Lyapunov estimate on measured data rests on the derivative of the ideal map. On the modeling side, we used one dictionary; a dictionary adapted to the cosine, or a kernel method, might close better under the map. A natural next step is to average several frames per step, which should halve the noise with four frames and show whether the period-4 orbit and the windows reappear at the gains the ideal map predicts.
+
+\singlespacing
+\begin{thebibliography}{99}\small
+\bibitem{may} R.~M. May, ``Simple mathematical models with very complicated dynamics,'' \textit{Nature} \textbf{261}, 459--467 (1976).
+\bibitem{feigenbaum} M.~J. Feigenbaum, ``Quantitative universality for a class of nonlinear transformations,'' \textit{Journal of Statistical Physics} \textbf{19}, 25--52 (1978).
+\bibitem{ikeda} K. Ikeda, ``Multiple-valued stationary state and its instability of the transmitted light by a ring cavity system,'' \textit{Optics Communications} \textbf{30}, 257--261 (1979).
+\bibitem{gibbs} H.~M. Gibbs, F.~A. Hopf, D.~L. Kaplan, and R.~L. Shoemaker, ``Observation of chaos in optical bistability,'' \textit{Physical Review Letters} \textbf{46}, 474--477 (1981).
+\bibitem{hagerstrom} A.~M. Hagerstrom, T.~E. Murphy, R. Roy, P. H\"ovel, I. Omelchenko, and E. Sch\"oll, ``Experimental observation of chimeras in coupled-map lattices,'' \textit{Nature Physics} \textbf{8}, 658--661 (2012).
+\bibitem{koopman} B.~O. Koopman, ``Hamiltonian systems and transformation in Hilbert space,'' \textit{Proceedings of the National Academy of Sciences} \textbf{17}, 315--318 (1931).
+\bibitem{mezic} I. Mezi\'c, ``Spectral properties of dynamical systems, model reduction and decompositions,'' \textit{Nonlinear Dynamics} \textbf{41}, 309--325 (2005).
+\bibitem{williams} M.~O. Williams, I.~G. Kevrekidis, and C.~W. Rowley, ``A data-driven approximation of the Koopman operator: extending dynamic mode decomposition,'' \textit{Journal of Nonlinear Science} \textbf{25}, 1307--1346 (2015).
+\bibitem{wolf} A. Wolf, J.~B. Swift, H.~L. Swinney, and J.~A. Vastano, ``Determining Lyapunov exponents from a time series,'' \textit{Physica D} \textbf{16}, 285--317 (1985).
+\bibitem{goodman} J.~W. Goodman, \textit{Introduction to Fourier Optics}, 3rd ed. (Roberts and Company, Englewood, 2005).
+\bibitem{crutchfield} J.~P. Crutchfield, J.~D. Farmer, and B.~A. Huberman, ``Fluctuations and simple chaotic dynamics,'' \textit{Physics Reports} \textbf{92}, 45--82 (1982).
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section*{Appendix: code}
+
+All code is MATLAB (R2020a or newer, no toolboxes; run here with R2026b). It is in two folders. \texttt{programs/} holds three programs, one for each of Sections 4.1 to 4.3: \texttt{ideal\_map}, \texttt{fourier\_model} and \texttt{edmd\_study}. \texttt{helpers/} holds the eleven short functions they call, each doing one numerical task. A program takes no arguments. Run from the folder \texttt{programs/}, it recomputes every simulated number quoted in its section, prints it, and saves the arrays behind Figures 2 to 4 in a \texttt{.mat} file of the same name. The plotting commands, the code that drives the bench, and the script that analyzes the recorded trajectories of Section 4.4 are not listed.
+
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+Helper & Task & Used by\\
+\midrule
+\texttt{simulateCosineMap} & one trajectory of the map & ideal map, EDMD\\
+\texttt{lyapunovExponent} & mean of $\ln|f'(x_n)|$ & ideal map\\
+\texttt{detectPeriod} & period of an orbit & ideal map, EDMD\\
+\texttt{sweepCosineMap} & all gains at once: states, $\lambda$, period & ideal map\\
+\texttt{firstPeriodDoubling} & root of $q\tan q=1$ & ideal map\\
+\texttt{twoRegionBeam} & Gaussian beam and the two halves & Fourier model\\
+\texttt{focalPlaneIntensity} & unitary FFT to the focal plane & Fourier model\\
+\texttt{fitFringe} & least-squares fit of $A+B\cos(\theta+\delta)$ & Fourier model\\
+\texttt{buildDictionary} & Chebyshev, monomial or linear observables & EDMD\\
+\texttt{fitEDMD} & the matrix $K$ by SVD & EDMD\\
+\texttt{predictEDMD} & forecast $\Psi(x_0)K^h$ & EDMD\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{Programs}
+\code{programs/ideal_map.m}
+\code{programs/fourier_model.m}
+\code{programs/edmd_study.m}
+\subsection*{Helper functions}
+\code{helpers/simulateCosineMap.m}
+\code{helpers/lyapunovExponent.m}
+\code{helpers/detectPeriod.m}
+\code{helpers/sweepCosineMap.m}
+\code{helpers/firstPeriodDoubling.m}
+\code{helpers/twoRegionBeam.m}
+\code{helpers/focalPlaneIntensity.m}
+\code{helpers/fitFringe.m}
+\code{helpers/buildDictionary.m}
+\code{helpers/fitEDMD.m}
+\code{helpers/predictEDMD.m}
+\end{document}
