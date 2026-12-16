@@ -109,7 +109,7 @@ On any exit the SLM shows the flat (zero) pattern until MATLAB closes its window
 
 ## What to commit
 
-Everything in `lab_runs/` except the `raw/` folders, which `.gitignore` excludes. In a dry run with a 2448-by-2048 mock sensor a feedback run folder was under 1 MB without `raw/`, and a preview folder about 4 MB, far below GitHub's 100 MB file limit. `raw/` holds every 100th full raw Bayer frame (about 1 MB each, so about 10 MB per gain) and stays on the lab disk.
+Everything in `lab_runs/` except the `raw/` folders, which the lab did not commit (they were added to this repository later, see `lab_runs/README.md`). In a dry run with a 2448-by-2048 mock sensor a feedback run folder was under 1 MB without `raw/`, and a preview folder about 4 MB, far below GitHub's 100 MB file limit. `raw/` holds every 100th full raw Bayer frame (about 1 MB each, so about 10 MB per gain).
 
 ## Questions only the user or the bench can answer
 

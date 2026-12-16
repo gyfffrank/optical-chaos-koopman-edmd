@@ -42,5 +42,5 @@ draws the figures made for that document.
   section (4.4) come from `scripts/run_lab_analysis_2.m`.
 
 The measurement files of both bench runs are under `lab_runs/`; see
-`lab_runs/README.md` for what each folder holds. Full camera frames of every
-loop step were not saved.
+`lab_runs/README.md` for what each folder holds. Full camera frames were saved for
+every 100th frame of the first run only.
